@@ -1,0 +1,1776 @@
+diff --color -ru /tmp/kyl23clean/arch/arm/boot/dts/msm8226-720p-mtp.dtsi kernel-kc01/arch/arm/boot/dts/msm8226-720p-mtp.dtsi
+--- /tmp/kyl23clean/arch/arm/boot/dts/msm8226-720p-mtp.dtsi	2016-06-13 12:06:22.000000000 +0800
++++ kernel-kc01/arch/arm/boot/dts/msm8226-720p-mtp.dtsi	2014-11-18 20:30:28.000000000 +0800
+@@ -12,7 +12,6 @@
+ /*
+  * This software is contributed or developed by KYOCERA Corporation.
+  * (C) 2014 KYOCERA Corporation
+- * (C) 2015 KYOCERA Corporation
+  */
+ 
+ /include/ "msm8226-camera-sensor-mtp.dtsi"
+@@ -107,11 +106,11 @@
+ 			debounce-interval = <20>;
+ 		};
+ 
+-		send_key {
+-			label = "send_key";
++		camera_key {
++			label = "camera_key";
+ 			gpios = <&msmgpio 108 0x1>;
+ 			linux,input-type = <1>;
+-			linux,code = <0xE7>;
++			linux,code = <0xd4>;
+ 			gpio-key,wakeup;
+ 			debounce-interval = <20>;
+ 		};
+@@ -550,6 +549,7 @@
+ };
+ 
+ &pm8226_vadc {
++
+ };
+ 
+ &pm8226_bms {
+diff --color -ru /tmp/kyl23clean/arch/arm/configs/msm8226_defconfig kernel-kc01/arch/arm/configs/msm8226_defconfig
+--- /tmp/kyl23clean/arch/arm/configs/msm8226_defconfig	2016-06-13 12:06:22.000000000 +0800
++++ kernel-kc01/arch/arm/configs/msm8226_defconfig	2014-11-18 20:30:28.000000000 +0800
+@@ -1,6 +1,5 @@
+ # This software is contributed or developed by KYOCERA Corporation.
+ # (C) 2014 KYOCERA Corporation
+-# (C) 2015 KYOCERA Corporation
+ #
+ # CONFIG_ARM_PATCH_PHYS_VIRT is not set
+ CONFIG_EXPERIMENTAL=y
+@@ -531,7 +530,7 @@
+ CONFIG_MSM_RPM_RBCPR_STATS_V2_LOG=y
+ CONFIG_MSM_RDBG=m
+ CONFIG_KYOCERA_MSND=y
+-CONFIG_DEBUG_LAST_LOGCAT=y
++# CONFIG_DEBUG_LAST_LOGCAT is not set
+ # CONFIG_DEBUG_BOOTLOG is not set
+ # CONFIG_IOSCHED_TEST is not set
+ # CONFIG_IOSCHED_DEADLINE is not set
+diff --color -ru /tmp/kyl23clean/arch/arm/kernel/perf_event_msm_krait.c kernel-kc01/arch/arm/kernel/perf_event_msm_krait.c
+--- /tmp/kyl23clean/arch/arm/kernel/perf_event_msm_krait.c	2016-06-13 12:06:22.000000000 +0800
++++ kernel-kc01/arch/arm/kernel/perf_event_msm_krait.c	2014-11-18 20:30:28.000000000 +0800
+@@ -219,6 +219,9 @@
+ 	code = (krait_evt_type & 0x00FF0) >> 4;
+ 	group = krait_evt_type & 0x0000F;
+ 
++	if ((group > 3) || (reg > krait_max_l1_reg))
++		return -EINVAL;
++
+ 	if (prefix != KRAIT_EVT_PREFIX && prefix != KRAIT_VENUMEVT_PREFIX)
+ 		return -EINVAL;
+ 
+@@ -229,9 +232,6 @@
+ 			reg += VENUM_BASE_OFFSET;
+ 	}
+ 
+-	if ((group > 3) || (reg > krait_max_l1_reg))
+-		return -EINVAL;
+-
+ 	evtinfo->group_setval = 0x80000000 | (code << (group * 8));
+ 	evtinfo->groupcode = reg;
+ 	evtinfo->armv7_evt_type = evt_type_base[evt_index][reg] | group;
+diff --color -ru /tmp/kyl23clean/arch/arm/mach-msm/bms-batterydata-oem.c kernel-kc01/arch/arm/mach-msm/bms-batterydata-oem.c
+--- /tmp/kyl23clean/arch/arm/mach-msm/bms-batterydata-oem.c	2016-06-13 12:06:22.000000000 +0800
++++ kernel-kc01/arch/arm/mach-msm/bms-batterydata-oem.c	2014-11-18 20:30:28.000000000 +0800
+@@ -31,33 +31,33 @@
+ 					4, 3, 2, 1, 0},
+ 	.ocv		= {
+ 				{3997, 4097, 4142, 4162, 4274, 4297, 4206, 4203},
+-				{3969, 4062, 4096, 4120, 4221, 4245, 4161, 4159},
+-				{3937, 4029, 4050, 4072, 4166, 4189, 4112, 4110},
+-				{3899, 3988, 4008, 4031, 4114, 4136, 4066, 4065},
+-				{3867, 3950, 3965, 3988, 4063, 4082, 4022, 4021},
+-				{3835, 3911, 3925, 3951, 4015, 4033, 3982, 3981},
+-				{3807, 3876, 3886, 3913, 3972, 3989, 3945, 3945},
+-				{3779, 3842, 3850, 3873, 3932, 3947, 3911, 3910},
+-				{3754, 3813, 3820, 3838, 3890, 3909, 3865, 3864},
+-				{3731, 3787, 3795, 3813, 3846, 3860, 3832, 3833},
+-				{3711, 3766, 3777, 3796, 3820, 3828, 3811, 3812},
+-				{3690, 3749, 3763, 3782, 3800, 3807, 3794, 3794},
+-				{3670, 3732, 3753, 3774, 3784, 3790, 3781, 3780},
+-				{3652, 3717, 3742, 3768, 3773, 3777, 3771, 3769},
+-				{3636, 3699, 3730, 3760, 3767, 3767, 3760, 3753},
+-				{3619, 3678, 3712, 3747, 3760, 3756, 3744, 3733},
+-				{3602, 3655, 3685, 3723, 3743, 3740, 3727, 3716},
+-				{3585, 3626, 3646, 3682, 3711, 3713, 3698, 3688},
+-				{3566, 3591, 3599, 3629, 3657, 3668, 3661, 3656},
+-				{3562, 3584, 3589, 3619, 3648, 3662, 3655, 3651},
+-				{3559, 3576, 3580, 3606, 3640, 3654, 3648, 3646},
+-				{3554, 3567, 3569, 3594, 3628, 3647, 3641, 3639},
+-				{3551, 3558, 3558, 3581, 3615, 3637, 3633, 3633},
+-				{3548, 3549, 3546, 3567, 3598, 3626, 3624, 3626},
+-				{3544, 3539, 3533, 3552, 3579, 3609, 3610, 3613},
+-				{3540, 3530, 3518, 3534, 3559, 3585, 3585, 3586},
+-				{3536, 3518, 3504, 3514, 3532, 3550, 3540, 3541},
+-				{3532, 3506, 3483, 3485, 3488, 3493, 3485, 3486},
++				{3855, 4003, 4064, 4095, 4204, 4233, 4150, 4148},
++				{3811, 3954, 4014, 4045, 4148, 4176, 4099, 4097},
++				{3774, 3910, 3969, 4001, 4094, 4121, 4052, 4051},
++				{3742, 3868, 3926, 3959, 4043, 4068, 4008, 4007},
++				{3711, 3830, 3887, 3922, 3995, 4019, 3968, 3967},
++				{3683, 3795, 3848, 3884, 3952, 3974, 3931, 3931},
++				{3655, 3761, 3812, 3844, 3912, 3933, 3897, 3896},
++				{3631, 3732, 3781, 3808, 3869, 3894, 3851, 3850},
++				{3608, 3706, 3757, 3784, 3826, 3845, 3818, 3819},
++				{3587, 3685, 3738, 3766, 3799, 3813, 3797, 3798},
++				{3566, 3667, 3723, 3752, 3779, 3792, 3780, 3780},
++				{3546, 3650, 3713, 3743, 3763, 3775, 3767, 3766},
++				{3528, 3634, 3701, 3737, 3752, 3762, 3757, 3755},
++				{3511, 3615, 3688, 3728, 3746, 3752, 3746, 3739},
++				{3494, 3594, 3668, 3714, 3738, 3741, 3730, 3719},
++				{3476, 3569, 3639, 3689, 3721, 3725, 3713, 3702},
++				{3459, 3539, 3598, 3646, 3688, 3698, 3684, 3673},
++				{3440, 3502, 3547, 3591, 3633, 3653, 3647, 3642},
++				{3436, 3494, 3536, 3580, 3624, 3647, 3641, 3637},
++				{3432, 3486, 3526, 3567, 3615, 3639, 3634, 3632},
++				{3428, 3476, 3514, 3554, 3603, 3631, 3627, 3625},
++				{3425, 3467, 3502, 3540, 3589, 3621, 3619, 3619},
++				{3421, 3457, 3490, 3526, 3572, 3610, 3609, 3611},
++				{3417, 3447, 3476, 3510, 3553, 3593, 3595, 3598},
++				{3413, 3437, 3460, 3492, 3532, 3569, 3570, 3571},
++				{3409, 3425, 3445, 3471, 3505, 3533, 3525, 3526},
++				{3405, 3413, 3424, 3441, 3460, 3476, 3470, 3471},
+ 				{3400, 3400, 3400, 3400, 3400, 3400, 3400, 3400}
+ 	}
+ };
+diff --color -ru /tmp/kyl23clean/arch/arm/mach-msm/bms-batterydata-oem-nouim.c kernel-kc01/arch/arm/mach-msm/bms-batterydata-oem-nouim.c
+--- /tmp/kyl23clean/arch/arm/mach-msm/bms-batterydata-oem-nouim.c	2016-06-13 12:06:22.000000000 +0800
++++ kernel-kc01/arch/arm/mach-msm/bms-batterydata-oem-nouim.c	2014-11-18 20:30:28.000000000 +0800
+@@ -31,33 +31,33 @@
+ 					4, 3, 2, 1, 0},
+ 	.ocv		= {
+ 				{3997, 4097, 4142, 4162, 4175, 4193, 4206, 4203},
+-				{3969, 4062, 4096, 4120, 4132, 4149, 4161, 4159},
+-				{3937, 4029, 4050, 4072, 4083, 4101, 4112, 4110},
+-				{3899, 3988, 4008, 4031, 4041, 4056, 4066, 4065},
+-				{3867, 3950, 3965, 3988, 3998, 4012, 4022, 4021},
+-				{3835, 3911, 3925, 3951, 3960, 3973, 3982, 3981},
+-				{3807, 3876, 3886, 3913, 3922, 3936, 3945, 3945},
+-				{3779, 3842, 3850, 3873, 3884, 3900, 3911, 3910},
+-				{3754, 3813, 3820, 3838, 3846, 3857, 3865, 3864},
+-				{3731, 3787, 3795, 3813, 3818, 3827, 3832, 3833},
+-				{3711, 3766, 3777, 3796, 3800, 3807, 3811, 3812},
+-				{3690, 3749, 3763, 3782, 3785, 3791, 3794, 3794},
+-				{3670, 3732, 3753, 3774, 3776, 3779, 3781, 3780},
+-				{3652, 3717, 3742, 3768, 3769, 3770, 3771, 3769},
+-				{3636, 3699, 3730, 3760, 3760, 3760, 3760, 3753},
+-				{3619, 3678, 3712, 3747, 3746, 3745, 3744, 3733},
+-				{3602, 3655, 3685, 3723, 3724, 3726, 3727, 3716},
+-				{3585, 3626, 3646, 3682, 3687, 3693, 3698, 3688},
+-				{3566, 3591, 3599, 3629, 3638, 3652, 3661, 3656},
+-				{3562, 3584, 3589, 3619, 3629, 3645, 3655, 3651},
+-				{3559, 3576, 3580, 3606, 3618, 3636, 3648, 3646},
+-				{3554, 3567, 3569, 3594, 3607, 3628, 3641, 3639},
+-				{3551, 3558, 3558, 3581, 3596, 3618, 3633, 3633},
+-				{3548, 3549, 3546, 3567, 3583, 3608, 3624, 3626},
+-				{3544, 3539, 3533, 3552, 3569, 3593, 3610, 3613},
+-				{3540, 3530, 3518, 3534, 3549, 3570, 3585, 3586},
+-				{3536, 3518, 3504, 3514, 3521, 3533, 3540, 3541},
+-				{3532, 3506, 3483, 3485, 3485, 3485, 3485, 3486},
++				{3855, 4003, 4064, 4095, 4111, 4134, 4150, 4148},
++				{3811, 3954, 4014, 4045, 4060, 4084, 4099, 4097},
++				{3774, 3910, 3969, 4001, 4016, 4037, 4052, 4051},
++				{3742, 3868, 3926, 3959, 3973, 3994, 4008, 4007},
++				{3711, 3830, 3887, 3922, 3935, 3955, 3968, 3967},
++				{3683, 3795, 3848, 3884, 3897, 3918, 3931, 3931},
++				{3655, 3761, 3812, 3844, 3859, 3882, 3897, 3896},
++				{3631, 3732, 3781, 3808, 3820, 3839, 3851, 3850},
++				{3608, 3706, 3757, 3784, 3794, 3808, 3818, 3819},
++				{3587, 3685, 3738, 3766, 3775, 3788, 3797, 3798},
++				{3566, 3667, 3723, 3752, 3760, 3772, 3780, 3780},
++				{3546, 3650, 3713, 3743, 3750, 3760, 3767, 3766},
++				{3528, 3634, 3701, 3737, 3743, 3751, 3757, 3755},
++				{3511, 3615, 3688, 3728, 3733, 3741, 3746, 3739},
++				{3494, 3594, 3668, 3714, 3719, 3725, 3730, 3719},
++				{3476, 3569, 3639, 3689, 3696, 3706, 3713, 3702},
++				{3459, 3539, 3598, 3646, 3657, 3673, 3684, 3673},
++				{3440, 3502, 3547, 3591, 3607, 3631, 3647, 3642},
++				{3436, 3494, 3536, 3580, 3597, 3624, 3641, 3637},
++				{3432, 3486, 3526, 3567, 3586, 3615, 3634, 3632},
++				{3428, 3476, 3514, 3554, 3575, 3606, 3627, 3625},
++				{3425, 3467, 3502, 3540, 3563, 3596, 3619, 3619},
++				{3421, 3457, 3490, 3526, 3550, 3585, 3609, 3611},
++				{3417, 3447, 3476, 3510, 3534, 3571, 3595, 3598},
++				{3413, 3437, 3460, 3492, 3514, 3548, 3570, 3571},
++				{3409, 3425, 3445, 3471, 3486, 3510, 3525, 3526},
++				{3405, 3413, 3424, 3441, 3449, 3462, 3470, 3471},
+ 				{3400, 3400, 3400, 3400, 3400, 3400, 3400, 3400}
+ 	}
+ };
+diff --color -ru /tmp/kyl23clean/drivers/gpu/msm/kgsl.c kernel-kc01/drivers/gpu/msm/kgsl.c
+--- /tmp/kyl23clean/drivers/gpu/msm/kgsl.c	2016-06-13 12:06:22.000000000 +0800
++++ kernel-kc01/drivers/gpu/msm/kgsl.c	2014-11-18 20:30:28.000000000 +0800
+@@ -1,7 +1,3 @@
+-/*
+- * This software is contributed or developed by KYOCERA Corporation.
+- * (C) 2016 KYOCERA Corporation
+- */
+ /* Copyright (c) 2008-2014, The Linux Foundation. All rights reserved.
+  *
+  * This program is free software; you can redistribute it and/or modify
+diff --color -ru /tmp/kyl23clean/drivers/gpu/msm/kgsl_sharedmem.c kernel-kc01/drivers/gpu/msm/kgsl_sharedmem.c
+--- /tmp/kyl23clean/drivers/gpu/msm/kgsl_sharedmem.c	2016-06-13 12:06:22.000000000 +0800
++++ kernel-kc01/drivers/gpu/msm/kgsl_sharedmem.c	2014-11-18 20:30:28.000000000 +0800
+@@ -576,10 +576,6 @@
+ 	unsigned int align;
+ 	int step = ((VMALLOC_END - VMALLOC_START)/8) >> PAGE_SHIFT;
+ 
+-	size = PAGE_ALIGN(size);
+-	if (size == 0 || size > UINT_MAX)
+-		return -EINVAL;
+-
+ 	align = (memdesc->flags & KGSL_MEMALIGN_MASK) >> KGSL_MEMALIGN_SHIFT;
+ 
+ 	page_size = (align >= ilog2(SZ_64K) && size >= SZ_64K)
+diff --color -ru /tmp/kyl23clean/drivers/input/keyboard/gpio_keys.c kernel-kc01/drivers/input/keyboard/gpio_keys.c
+--- /tmp/kyl23clean/drivers/input/keyboard/gpio_keys.c	2016-06-13 12:06:22.000000000 +0800
++++ kernel-kc01/drivers/input/keyboard/gpio_keys.c	2014-11-18 20:30:28.000000000 +0800
+@@ -2,7 +2,6 @@
+  * This software is contributed or developed by KYOCERA Corporation.
+  * (C) 2013 KYOCERA Corporation
+  * (C) 2014 KYOCERA Corporation
+- * (C) 2015 KYOCERA Corporation
+  */
+ /*
+  * Driver for keys on GPIO lines capable of generating interrupts.
+@@ -90,9 +89,6 @@
+ 	{
+ 		KEY_BACK, false
+ 	},
+-	{
+-		KEY_SEND, false
+-	},
+ };
+ 
+ static int g_kdm_check = 0;
+diff --color -ru /tmp/kyl23clean/drivers/input/touchscreen/atmel_mxt_kc.c kernel-kc01/drivers/input/touchscreen/atmel_mxt_kc.c
+--- /tmp/kyl23clean/drivers/input/touchscreen/atmel_mxt_kc.c	2016-06-13 12:06:22.000000000 +0800
++++ kernel-kc01/drivers/input/touchscreen/atmel_mxt_kc.c	2014-11-18 20:30:28.000000000 +0800
+@@ -3,7 +3,6 @@
+  * (C) 2012 KYOCERA Corporation
+  * (C) 2013 KYOCERA Corporation
+  * (C) 2014 KYOCERA Corporation
+- * (C) 2015 KYOCERA Corporation
+  *
+  * drivers/input/touchscreen/atmel_mxt_kc.c
+  *
+@@ -363,7 +362,7 @@
+ 	0x01, 0x1E, 0x28, 0xFF, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+ 	/* T46 Object */
+ 	0x2E, 0x0A,
+-	0x04, 0x00, 0x08, 0x10, 0x00, 0x00, 0x02, 0x00, 0x00, 0x01,
++	0x04, 0x00, 0x08, 0x10, 0x00, 0x00, 0x01, 0x00, 0x00, 0x01,
+ 	/* T47 Object */
+ 	0x2F, 0x1A,
+ 	0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+@@ -371,9 +370,9 @@
+ 	0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+ 	/* T56 Object */
+ 	0x38, 0x1E,
+-	0x01, 0x00, 0x01, 0x46, 0x14, 0x16, 0x16, 0x16, 0x16, 0x16,
+-	0x15, 0x15, 0x15, 0x14, 0x13, 0x13, 0x13, 0x13, 0x10, 0x0F,
+-	0x0E, 0x0C, 0x0A, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
++	0x01, 0x00, 0x01, 0x3F, 0x1E, 0x1E, 0x1E, 0x1E, 0x1E, 0x1C,
++	0x1A, 0x19, 0x19, 0x19, 0x16, 0x16, 0x16, 0x16, 0x14, 0x12,
++	0x12, 0x10, 0x0A, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+ 	/* T57 Object */
+ 	0x39, 0x03,
+ 	0x00, 0x00, 0x00,
+diff --color -ru /tmp/kyl23clean/drivers/media/platform/msm/camera_v2/sensor/cci/msm_cci.c kernel-kc01/drivers/media/platform/msm/camera_v2/sensor/cci/msm_cci.c
+--- /tmp/kyl23clean/drivers/media/platform/msm/camera_v2/sensor/cci/msm_cci.c	2016-06-13 12:06:22.000000000 +0800
++++ kernel-kc01/drivers/media/platform/msm/camera_v2/sensor/cci/msm_cci.c	2014-11-18 20:30:28.000000000 +0800
+@@ -9,10 +9,6 @@
+  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+  * GNU General Public License for more details.
+  */
+-/*
+- * This software is contributed or developed by KYOCERA Corporation.
+- * (C) 2014 KYOCERA Corporation
+- */
+ 
+ #include <linux/delay.h>
+ #include <linux/clk.h>
+@@ -45,15 +41,6 @@
+ #define CDBG(fmt, args...) do { } while (0)
+ #endif
+ 
+-#define CHECK_AND_INIT_COMPLETION(completion)	\
+-{												\
+-	if (completion.done) {						\
+-		pr_notice("%s:%d completion already done(%d)."		\
+-			" init completion.\n", __func__, __LINE__, completion.done);	\
+-		INIT_COMPLETION(completion);			\
+-	}											\
+-}
+-
+ /* Max bytes that can be read per CCI read transaction */
+ #define CCI_READ_MAX 12
+ #define CCI_I2C_READ_MAX_RETRIES 3
+@@ -110,7 +97,6 @@
+ {
+ 	int32_t rc = 0;
+ 
+-	CHECK_AND_INIT_COMPLETION(cci_dev->cci_master_info[master].reset_complete);
+ 	msm_camera_io_w(1 << master, cci_dev->base + CCI_HALT_REQ_ADDR);
+ 	rc = wait_for_completion_interruptible_timeout(
+ 		&cci_dev->cci_master_info[master].reset_complete, CCI_TIMEOUT);
+@@ -123,7 +109,6 @@
+ 		cci_dev->cci_master_info[master].reset_pending = TRUE;
+ 
+ 		/* Set proper mask to RESET CMD address based on MASTER */
+-		CHECK_AND_INIT_COMPLETION(cci_dev->cci_master_info[master].reset_complete);
+ 		if (master == MASTER_0)
+ 			msm_camera_io_w(CCI_M0_RESET_RMSK,
+ 				cci_dev->base + CCI_RESET_CMD_ADDR);
+@@ -168,7 +153,6 @@
+ 			__func__, __LINE__, read_val);
+ 		msm_camera_io_w(read_val, cci_dev->base +
+ 			CCI_I2C_M0_Q0_EXEC_WORD_CNT_ADDR + reg_offset);
+-		CHECK_AND_INIT_COMPLETION(cci_dev->cci_master_info[master].reset_complete);
+ 		reg_val = 1 << ((master * 2) + queue);
+ 		CDBG("%s:%d CCI_QUEUE_START_ADDR\n", __func__, __LINE__);
+ 		msm_camera_io_w(reg_val, cci_dev->base + CCI_QUEUE_START_ADDR);
+@@ -415,7 +399,6 @@
+ 	msm_camera_io_w(val, cci_dev->base + CCI_I2C_M0_Q0_EXEC_WORD_CNT_ADDR +
+ 		master * 0x200 + queue * 0x100);
+ 
+-	CHECK_AND_INIT_COMPLETION(cci_dev->cci_master_info[master].reset_complete);
+ 	val = 1 << ((master * 2) + queue);
+ 	msm_camera_io_w(val, cci_dev->base + CCI_QUEUE_START_ADDR);
+ 	CDBG("%s:%d E wait_for_completion_interruptible_timeout\n", __func__,
+@@ -619,7 +602,6 @@
+ 	msm_camera_io_w(val, cci_dev->base + CCI_I2C_M0_Q0_EXEC_WORD_CNT_ADDR +
+ 		master * 0x200 + queue * 0x100);
+ 
+-	CHECK_AND_INIT_COMPLETION(cci_dev->cci_master_info[master].reset_complete);
+ 	val = 1 << ((master * 2) + queue);
+ 	CDBG("%s:%d CCI_QUEUE_START_ADDR\n", __func__, __LINE__);
+ 	msm_camera_io_w(val, cci_dev->base + CCI_QUEUE_START_ADDR);
+diff --color -ru /tmp/kyl23clean/drivers/mmc/card/block.c kernel-kc01/drivers/mmc/card/block.c
+--- /tmp/kyl23clean/drivers/mmc/card/block.c	2016-06-13 12:06:22.000000000 +0800
++++ kernel-kc01/drivers/mmc/card/block.c	2014-11-18 20:30:28.000000000 +0800
+@@ -17,11 +17,6 @@
+  * Author:  Andrew Christian
+  *          28 May 2002
+  */
+-/*
+- * This software is contributed or developed by KYOCERA Corporation.
+- * (C) 2014 KYOCERA Corporation
+- * (C) 2015 KYOCERA Corporation
+- */
+ #include <linux/moduleparam.h>
+ #include <linux/module.h>
+ #include <linux/init.h>
+@@ -1527,7 +1522,6 @@
+ 	if (!mmc_host_is_spi(card->host) && rq_data_dir(req) != READ) {
+ 		u32 status;
+ 		unsigned long timeout;
+-		u32 stop_status;
+ 
+ 		timeout = jiffies + msecs_to_jiffies(MMC_BLK_TIMEOUT_MS);
+ 		do {
+@@ -1537,16 +1531,7 @@
+ 				       req->rq_disk->disk_name, err);
+ 				return MMC_BLK_CMD_ERR;
+ 			}
+-			
+-			if ((R1_CURRENT_STATE(status) == R1_STATE_RCV) &&
+-				(status & R1_WP_VIOLATION)) {
+-				pr_notice("%s: R1_WP_VIOLATION has occurred, eMMC current status (0x%x)\n",__func__, status);
+-
+-				err = send_stop(card, &stop_status);
+-				if (err)
+-					pr_err("%s: general error sending stop command\n",__func__);
+-			}
+-			
++
+ 			/* Timeout if the device never becomes ready for data
+ 			 * and never leaves the program state.
+ 			 */
+@@ -1563,8 +1548,7 @@
+ 			 * indication and the card state.
+ 			 */
+ 		} while (!(status & R1_READY_FOR_DATA) ||
+-			 (R1_CURRENT_STATE(status) == R1_STATE_PRG) ||
+-			 ((R1_CURRENT_STATE(status) == R1_STATE_RCV) && (status & R1_WP_VIOLATION)));
++			 (R1_CURRENT_STATE(status) == R1_STATE_PRG));
+ 	}
+ 
+ 	if (brq->data.error) {
+diff --color -ru /tmp/kyl23clean/drivers/sensors/sfh7776.c kernel-kc01/drivers/sensors/sfh7776.c
+--- /tmp/kyl23clean/drivers/sensors/sfh7776.c	2016-06-13 12:06:22.000000000 +0800
++++ kernel-kc01/drivers/sensors/sfh7776.c	2014-11-18 20:30:28.000000000 +0800
+@@ -1,7 +1,6 @@
+ /*
+  * This software is contributed or developed by KYOCERA Corporation.
+  * (C) 2014 KYOCERA Corporation
+- * (C) 2015 KYOCERA Corporation
+  */
+ /*
+  * This program is free software; you can redistribute it and/or
+@@ -156,16 +155,6 @@
+ static struct proximity_threshold *proximity_thres;
+ static int proximity_max_level;
+ 
+-/* ratio1~6 */
+-static int als_ratio_tbl[] = { 208, 456, 776, 1528, 2292, 3819 };
+-static int *als_ratio;
+-/* als_a1~7 */
+-static int als_a_tbl[] = { 4800, 2873, 1713, 1312, 2624, 5249, 10500 };
+-static int *als_a;
+-/* als_b1~7 */
+-static int als_b_tbl[] = { 13177, 3917, 1376, 859, 1013, 1142, 0 };
+-static int *als_b;
+-
+ static struct regulator* sensor_vdd = 0;
+ 
+ static void sfh7776_reg_init_config(struct i2c_client *client);
+@@ -543,34 +532,35 @@
+ {
+     long GAIN_VIS = 64;
+     long GAIN_IR = 64;
+-    long GA_A = 200;
+-    long GA_B = 280;
+-    long GA_C = 500;
+-    long GA_D = 60;
+-    long GA_E = 670;
+-    long GA_F = 130;
++    long GA_A = 220;
++    long GA_B = 140;
++    long GA_C = 50;
++    long GA_D = 20;
++    long GA_E = 500;
++    long GA_F = 1000;
+ 
+     long ratio = (!ir || !vis) ? 0 : 1000 * ir / vis * GAIN_VIS / GAIN_IR;
+     long lux = 0;
+ 
+-    if(als_ratio[0] > ratio)
++
++    if(200 > ratio)
+     {
+-        lux = als_a[0]*vis/GAIN_VIS - als_b[0]*ir/GAIN_IR;
++        lux = 8903*vis/GAIN_VIS - 18062*ir/GAIN_IR;
+         lux = lux / 1000 * GA_A / 100;
+     }
+-    else if(als_ratio[1] > ratio)
++    else if(576 > ratio)
+     {
+-        lux = als_a[1]*vis/GAIN_VIS - als_b[1]*ir/GAIN_IR;
++        lux = 5122*vis/GAIN_VIS - 6266*ir/GAIN_IR;
+         lux = lux / 1000 * GA_E / 100;
+     }
+-    else if(als_ratio[2] > ratio)
++    else if(700 > ratio)
+     {
+-        lux = als_a[2]*vis/GAIN_VIS - als_b[2]*ir/GAIN_IR;
++        lux = 2541*vis/GAIN_VIS - 1788*ir/GAIN_IR;
+         lux = lux / 1000 * GA_E / 100;
+     }
+-    else if(als_ratio[3] > ratio)
++    else if(1617 > ratio)
+     {
+-        lux = als_a[3]*vis/GAIN_VIS - als_b[3]*ir/GAIN_IR;
++        lux = 1962*vis/GAIN_VIS - 1213*ir/GAIN_IR;
+         if(10000 > vis || 10000 > ir){
+             lux = lux / 1000 * GA_B / 100;
+         }
+@@ -578,19 +568,19 @@
+             lux = lux / 1000 * GA_F / 100;
+         }
+     }
+-    else if(als_ratio[4] > ratio)
++    else if(2425 > ratio)
+     {
+-        lux = als_a[4]*vis/GAIN_VIS - als_b[4]*ir/GAIN_IR;
++        lux = 3924*vis/GAIN_VIS - 1432*ir/GAIN_IR;
+         lux = lux / 1000 * GA_C / 100;
+     }
+-    else if(als_ratio[5] > ratio)
++    else if(4042 > ratio)
+     {
+-        lux = als_a[5]*vis/GAIN_VIS - als_b[5]*ir/GAIN_IR;
++        lux = 7848*vis/GAIN_VIS - 1614*ir/GAIN_IR;
+         lux = lux / 1000 * GA_C / 100;
+     }
+     else
+     {
+-        lux = als_a[6]*vis/GAIN_VIS;
++        lux = 15695*vis/GAIN_VIS;
+         lux = lux / 1000 * GA_D / 100;
+     }
+ 
+@@ -841,89 +831,6 @@
+                    sfh7776_show_ps_crosstalk, sfh7776_store_ps_crosstalk);
+ 
+ 
+-static ssize_t sfh7776_store_als_ratio(struct device *dev,
+-                struct device_attribute *attr, const char *buf, size_t count)
+-{
+-    SFH7776_DEBUG_LOG("%s[IN]\n", __func__);
+-
+-    SFH7776_DEBUG_LOG("%s(): buf=%s, len=%d\n", __func__, buf, strlen(buf));
+-    memset(als_ratio, 0, sizeof(als_ratio));
+-    sscanf(buf, "%d %d %d %d %d %d", &als_ratio[0], &als_ratio[1], &als_ratio[2], &als_ratio[3], &als_ratio[4], &als_ratio[5]);
+-
+-    SFH7776_DEBUG_LOG("%s[OUT]\n", __func__);
+-
+-    return count;
+-}
+-
+-static ssize_t sfh7776_show_als_ratio(struct device *dev,
+-                struct device_attribute *attr, char *buf)
+-{
+-    SFH7776_DEBUG_LOG("%s[IN]\n", __func__);
+-    SFH7776_DEBUG_LOG("%s[OUT]\n", __func__);
+-    return sprintf(buf, "%d %d %d %d %d %d\n",
+-                    als_ratio[0], als_ratio[1], als_ratio[2], als_ratio[3], als_ratio[4], als_ratio[5]); 
+-}
+-
+-
+-static DEVICE_ATTR(als_ratio, S_IRUSR|S_IWUSR|S_IRGRP|S_IWGRP,
+-                   sfh7776_show_als_ratio, sfh7776_store_als_ratio);
+-
+-
+-static ssize_t sfh7776_store_als_a(struct device *dev,
+-                struct device_attribute *attr, const char *buf, size_t count)
+-{
+-    SFH7776_DEBUG_LOG("%s[IN]\n", __func__);
+-
+-    SFH7776_DEBUG_LOG("%s(): buf=%s, len=%d\n", __func__, buf, strlen(buf));
+-    memset(als_a, 0, sizeof(als_a));
+-    sscanf(buf, "%d %d %d %d %d %d %d", &als_a[0], &als_a[1], &als_a[2], &als_a[3], &als_a[4], &als_a[5], &als_a[6]);
+-
+-    SFH7776_DEBUG_LOG("%s[OUT]\n", __func__);
+-
+-    return count;
+-}
+-
+-static ssize_t sfh7776_show_als_a(struct device *dev,
+-                struct device_attribute *attr, char *buf)
+-{
+-    SFH7776_DEBUG_LOG("%s[IN]\n", __func__);
+-    SFH7776_DEBUG_LOG("%s[OUT]\n", __func__);
+-    return sprintf(buf, "%d %d %d %d %d %d %d\n",
+-                    als_a[0], als_a[1], als_a[2], als_a[3], als_a[4], als_a[5], als_a[6]); 
+-}
+-
+-
+-static DEVICE_ATTR(als_a, S_IRUSR|S_IWUSR|S_IRGRP|S_IWGRP,
+-                   sfh7776_show_als_a, sfh7776_store_als_a);
+-
+-
+-static ssize_t sfh7776_store_als_b(struct device *dev,
+-                struct device_attribute *attr, const char *buf, size_t count)
+-{
+-    SFH7776_DEBUG_LOG("%s[IN]\n", __func__);
+-
+-    SFH7776_DEBUG_LOG("%s(): buf=%s, len=%d\n", __func__, buf, strlen(buf));
+-    memset(als_b, 0, sizeof(als_b));
+-    sscanf(buf, "%d %d %d %d %d %d %d", &als_b[0], &als_b[1], &als_b[2], &als_b[3], &als_b[4], &als_b[5], &als_b[6]);
+-
+-    SFH7776_DEBUG_LOG("%s[OUT]\n", __func__);
+-
+-    return count;
+-}
+-
+-static ssize_t sfh7776_show_als_b(struct device *dev,
+-                struct device_attribute *attr, char *buf)
+-{
+-    SFH7776_DEBUG_LOG("%s[IN]\n", __func__);
+-    SFH7776_DEBUG_LOG("%s[OUT]\n", __func__);
+-    return sprintf(buf, "%d %d %d %d %d %d %d\n",
+-                    als_b[0], als_b[1], als_b[2], als_b[3], als_b[4], als_b[5], als_b[6]); 
+-}
+-
+-
+-static DEVICE_ATTR(als_b, S_IRUSR|S_IWUSR|S_IRGRP|S_IWGRP,
+-                   sfh7776_show_als_b, sfh7776_store_als_b);
+-
+ 
+ static ssize_t sfh7776_show_enable_als_sensor(struct device *dev,
+                 struct device_attribute *attr, char *buf)
+@@ -1015,9 +922,6 @@
+ static struct attribute *sfh7776_als_attributes[] = {
+     &dev_attr_enable_als_sensor.attr,
+     &dev_attr_als_poll_delay.attr,
+-    &dev_attr_als_ratio.attr,
+-    &dev_attr_als_a.attr,
+-    &dev_attr_als_b.attr,
+     NULL
+ };
+ 
+@@ -1165,9 +1069,6 @@
+ 
+     proximity_thres = (struct proximity_threshold *)proximity_thres_tbl;
+     proximity_max_level = ARRAY_SIZE(proximity_thres_tbl) - 1;
+-    als_ratio = als_ratio_tbl;
+-    als_a = als_a_tbl;
+-    als_b = als_b_tbl;
+ 
+     data->ps_lv = proximity_max_level;
+     data->als_poll_delay = 250;
+diff --color -ru /tmp/kyl23clean/drivers/sensors/yas_mag_kernel_driver.c kernel-kc01/drivers/sensors/yas_mag_kernel_driver.c
+--- /tmp/kyl23clean/drivers/sensors/yas_mag_kernel_driver.c	2016-06-13 12:06:22.000000000 +0800
++++ kernel-kc01/drivers/sensors/yas_mag_kernel_driver.c	2014-11-18 20:30:28.000000000 +0800
+@@ -1,7 +1,6 @@
+ /*
+  * This software is contributed or developed by KYOCERA Corporation.
+  * (C) 2014 KYOCERA Corporation
+- * (C) 2015 KYOCERA Corporation
+  */
+ /*
+  * Copyright (c) 2010-2013 Yamaha Corporation
+@@ -1875,7 +1874,7 @@
+ 	int rt, sysfs_created = 0, sysfs_raw_created = 0;
+ 	int data_registered = 0, raw_registered = 0, i;
+ 	struct yas_mag_filter filter;
+-	struct yas_matrix lab_static_matrix = {YAS_WS1_2_MAG_STATIC_MATRIX};
++	struct yas_matrix lab_static_matrix = {YAS_LAB_MAG_STATIC_MATRIX};
+     uint32_t min_uV=0,max_uV=0,load_uA=0;
+ 
+     of_property_read_u32(client->dev.of_node, "geomagnetic-vdd-min-voltage", &min_uV);
+diff --color -ru /tmp/kyl23clean/drivers/staging/android/kcjlog.c kernel-kc01/drivers/staging/android/kcjlog.c
+--- /tmp/kyl23clean/drivers/staging/android/kcjlog.c	2016-06-13 12:06:22.000000000 +0800
++++ kernel-kc01/drivers/staging/android/kcjlog.c	2014-11-18 20:30:28.000000000 +0800
+@@ -6,7 +6,6 @@
+ 
+ This software is contributed or developed by KYOCERA Corporation.
+ (C) 2014 KYOCERA Corporation
+-(C) 2015 KYOCERA Corporation
+ 
+ This program is free software; you can redistribute it and/or modify
+ it under the terms of the GNU General Public License version 2 and
+@@ -34,11 +33,9 @@
+ #include <linux/genhd.h>
+ #include <linux/delay.h>
+ #include <linux/kcjlog.h>
+-#include <linux/miscdevice.h>
+ #include <mach/msm_smem.h>
+ #include <mach/msm_iomap.h>
+ #include "resetlog.h"
+-#include "logger.h"
+ 
+ /*====*====*====*====*====*====*====*====*====*====*====*====*====*====*====*====*====*
+  * CONSTATNT / DEFINE DECLARATIONS
+@@ -88,19 +85,6 @@
+ #define EMMC_PAGE_SIZE				(4*1024)
+ #define RESETLOG_MAX_WAITCOUNT		(10)
+ 
+-
+-#ifdef CONFIG_DEBUG_LAST_LOGCAT
+-#define LOGGER_LOG_LAST_RADIO	"last_log_radio"
+-#define LOGGER_LOG_LAST_EVENTS	"last_log_events"
+-#define LOGGER_LOG_LAST_SYSTEM	"last_log_system"
+-#define LOGGER_LOG_LAST_MAIN	"last_log_main"
+-#define ADDR_LASTLOG_INFO_MAIN   ( &((last_log_uninit_info_type *)ADDR_LASTLOGCAT_INFO)->info[LOGGER_INFO_MAIN  ] )
+-#define ADDR_LASTLOG_INFO_SYSTEM ( &((last_log_uninit_info_type *)ADDR_LASTLOGCAT_INFO)->info[LOGGER_INFO_SYSTEM] )
+-#define ADDR_LASTLOG_INFO_EVENTS ( &((last_log_uninit_info_type *)ADDR_LASTLOGCAT_INFO)->info[LOGGER_INFO_EVENTS] )
+-#define ADDR_LASTLOG_INFO_RADIO  ( &((last_log_uninit_info_type *)ADDR_LASTLOGCAT_INFO)->info[LOGGER_INFO_RADIO ] )
+-#endif /* CONFIG_DEBUG_LAST_LOGCAT */
+-
+-
+ static dev_t log_dev_t = EMMC_DEV_INVALID;
+ static dev_t log_parent_dev = MKDEV(MMC_BLOCK_MAJOR, 0);
+ const static char log_partition_label[] = "log";
+@@ -143,45 +127,6 @@
+ 
+ static unsigned long	bark_regaddr = 0;
+ 
+-#ifdef CONFIG_DEBUG_LAST_LOGCAT
+-/*
+- * struct logger_log - represents a specific log, such as 'main' or 'radio'
+- *
+- * This structure lives from module insertion until module removal, so it does
+- * not need additional reference counting. The structure is protected by the
+- * mutex 'mutex'.
+- */
+-struct logger_log {
+-	unsigned char		*buffer;/* the ring buffer itself */
+-	struct miscdevice	misc;	/* misc device representing the log */
+-	wait_queue_head_t	wq;	/* wait queue for readers */
+-	struct list_head	readers; /* this log's readers */
+-	struct mutex		mutex;	/* mutex protecting buffer */
+-	size_t			w_off;	/* current write head offset */
+-	size_t			head;	/* new readers start here */
+-	size_t			size;	/* size of the log */
+-	struct logger_log_info  *log_info;
+-};
+-
+-#define DEFINE_LOGGER_DEVICE(VAR, ADDR, NAME, SIZE, LOGGER_INFO, LOGGER_FOPS) \
+-static struct logger_log VAR = { \
+-        .buffer = ADDR, \
+-        .misc = { \
+-                .minor = MISC_DYNAMIC_MINOR, \
+-                .name = NAME, \
+-                .fops = LOGGER_FOPS, \
+-                .parent = NULL, \
+-        }, \
+-        .wq = __WAIT_QUEUE_HEAD_INITIALIZER(VAR .wq), \
+-        .readers = LIST_HEAD_INIT(VAR .readers), \
+-        .mutex = __MUTEX_INITIALIZER(VAR .mutex), \
+-        .w_off = 0, \
+-        .head = 0, \
+-        .size = SIZE, \
+-        .log_info = LOGGER_INFO, \
+-};
+-#endif /* CONFIG_DEBUG_LAST_LOGCAT */
+-
+ /*====*====*====*====*====*====*====*====*====*====*====*====*====*====*====*====*====*
+  * PROTOTYPE DECLARATION
+ *====*====*====*====*====*====*====*====*====*====*====*====*====*====*====*====*====*/
+@@ -1240,467 +1185,6 @@
+ }
+ 
+ #ifdef CONFIG_DEBUG_LAST_LOGCAT
+-
+-/*
+- * struct logger_reader - a logging device open for reading
+- *
+- * This object lives from open to release, so we don't need additional
+- * reference counting. The structure is protected by log->mutex.
+- */
+-struct logger_reader {
+-	struct logger_log	*log;	/* associated log */
+-	struct list_head	list;	/* entry in logger_log's list */
+-	size_t			r_off;	/* current read head offset */
+-	bool			r_all;	/* reader can read all entries */
+-	int			r_ver;	/* reader ABI version */
+-};
+-
+-extern size_t logger_offset(struct logger_log *log, size_t n);
+-/* logger_offset - returns index 'n' into the log via (optimized) modulus */
+-/*
+-size_t logger_offset(struct logger_log *log, size_t n)
+-{
+-	return n & (log->size-1);
+-}
+-*/
+-
+-/*
+- * file_get_log - Given a file structure, return the associated log
+- *
+- * This isn't aesthetic. We have several goals:
+- *
+- *	1) Need to quickly obtain the associated log during an I/O operation
+- *	2) Readers need to maintain state (logger_reader)
+- *	3) Writers need to be very fast (open() should be a near no-op)
+- *
+- * In the reader case, we can trivially go file->logger_reader->logger_log.
+- * For a writer, we don't want to maintain a logger_reader, so we just go
+- * file->logger_log. Thus what file->private_data points at depends on whether
+- * or not the file was opened for reading. This function hides that dirtiness.
+- */
+-static inline struct logger_log *file_get_log(struct file *file)
+-{
+-	if (file->f_mode & FMODE_READ) {
+-		struct logger_reader *reader = file->private_data;
+-		return reader->log;
+-	} else
+-		return file->private_data;
+-}
+-
+-/*
+- * get_entry_header - returns a pointer to the logger_entry header within
+- * 'log' starting at offset 'off'. A temporary logger_entry 'scratch' must
+- * be provided. Typically the return value will be a pointer within
+- * 'logger->buf'.  However, a pointer to 'scratch' may be returned if
+- * the log entry spans the end and beginning of the circular buffer.
+- */
+-static struct logger_entry *get_entry_header(struct logger_log *log,
+-		size_t off, struct logger_entry *scratch)
+-{
+-	size_t len = min(sizeof(struct logger_entry), log->size - off);
+-	if (len != sizeof(struct logger_entry)) {
+-		memcpy(((void *) scratch), log->buffer + off, len);
+-		memcpy(((void *) scratch) + len, log->buffer,
+-			sizeof(struct logger_entry) - len);
+-		return scratch;
+-	}
+-
+-	return (struct logger_entry *) (log->buffer + off);
+-}
+-
+-/*
+- * get_entry_msg_len - Grabs the length of the message of the entry
+- * starting from from 'off'.
+- *
+- * An entry length is 2 bytes (16 bits) in host endian order.
+- * In the log, the length does not include the size of the log entry structure.
+- * This function returns the size including the log entry structure.
+- *
+- * Caller needs to hold log->mutex.
+- */
+-static __u32 get_entry_msg_len(struct logger_log *log, size_t off)
+-{
+-	struct logger_entry scratch;
+-	struct logger_entry *entry;
+-
+-	entry = get_entry_header(log, off, &scratch);
+-	return entry->len;
+-}
+-
+-static size_t get_user_hdr_len(int ver)
+-{
+-	if (ver < 2)
+-		return sizeof(struct user_logger_entry_compat);
+-	else
+-		return sizeof(struct logger_entry);
+-}
+-
+-static ssize_t copy_header_to_user(int ver, struct logger_entry *entry,
+-					 char __user *buf)
+-{
+-	void *hdr;
+-	size_t hdr_len;
+-	struct user_logger_entry_compat v1;
+-
+-	if (ver < 2) {
+-		v1.len      = entry->len;
+-		v1.__pad    = 0;
+-		v1.pid      = entry->pid;
+-		v1.tid      = entry->tid;
+-		v1.sec      = entry->sec;
+-		v1.nsec     = entry->nsec;
+-		hdr         = &v1;
+-		hdr_len     = sizeof(struct user_logger_entry_compat);
+-	} else {
+-		hdr         = entry;
+-		hdr_len     = sizeof(struct logger_entry);
+-	}
+-
+-	return copy_to_user(buf, hdr, hdr_len);
+-}
+-
+-/*
+- * do_read_log_to_user - reads exactly 'count' bytes from 'log' into the
+- * user-space buffer 'buf'. Returns 'count' on success.
+- *
+- * Caller must hold log->mutex.
+- */
+-static ssize_t do_read_log_to_user(struct logger_log *log,
+-				   struct logger_reader *reader,
+-				   char __user *buf,
+-				   size_t count)
+-{
+-	struct logger_entry scratch;
+-	struct logger_entry *entry;
+-	size_t len;
+-	size_t msg_start;
+-
+-	/*
+-	 * First, copy the header to userspace, using the version of
+-	 * the header requested
+-	 */
+-	entry = get_entry_header(log, reader->r_off, &scratch);
+-	if (copy_header_to_user(reader->r_ver, entry, buf))
+-		return -EFAULT;
+-
+-	count -= get_user_hdr_len(reader->r_ver);
+-	buf += get_user_hdr_len(reader->r_ver);
+-	msg_start = logger_offset(log,
+-		reader->r_off + sizeof(struct logger_entry));
+-
+-	/*
+-	 * We read from the msg in two disjoint operations. First, we read from
+-	 * the current msg head offset up to 'count' bytes or to the end of
+-	 * the log, whichever comes first.
+-	 */
+-	len = min(count, log->size - msg_start);
+-	if (copy_to_user(buf, log->buffer + msg_start, len))
+-		return -EFAULT;
+-
+-	/*
+-	 * Second, we read any remaining bytes, starting back at the head of
+-	 * the log.
+-	 */
+-	if (count != len)
+-		if (copy_to_user(buf + len, log->buffer, count - len))
+-			return -EFAULT;
+-
+-	reader->r_off = logger_offset(log, reader->r_off +
+-		sizeof(struct logger_entry) + count);
+-
+-	return count + get_user_hdr_len(reader->r_ver);
+-}
+-
+-/*
+- * get_next_entry_by_uid - Starting at 'off', returns an offset into
+- * 'log->buffer' which contains the first entry readable by 'euid'
+- */
+-static size_t get_next_entry_by_uid(struct logger_log *log,
+-		size_t off, uid_t euid)
+-{
+-	while (off != log->w_off) {
+-		struct logger_entry *entry;
+-		struct logger_entry scratch;
+-		size_t next_len;
+-
+-		entry = get_entry_header(log, off, &scratch);
+-
+-		if (entry->euid == euid)
+-			return off;
+-
+-		next_len = sizeof(struct logger_entry) + entry->len;
+-		off = logger_offset(log, off + next_len);
+-	}
+-
+-	return off;
+-}
+-
+-/*
+- * logger_read - our log's read() method
+- *
+- * Behavior:
+- *
+- *	- O_NONBLOCK works
+- *	- If there are no log entries to read, blocks until log is written to
+- *	- Atomically reads exactly one log entry
+- *
+- * Will set errno to EINVAL if read
+- * buffer is insufficient to hold next entry.
+- */
+-static ssize_t logger_read(struct file *file, char __user *buf,
+-			   size_t count, loff_t *pos)
+-{
+-	struct logger_reader *reader = file->private_data;
+-	struct logger_log *log = reader->log;
+-	ssize_t ret;
+-	DEFINE_WAIT(wait);
+-
+-start:
+-	while (1) {
+-		mutex_lock(&log->mutex);
+-
+-		prepare_to_wait(&log->wq, &wait, TASK_INTERRUPTIBLE);
+-
+-		ret = (log->w_off == reader->r_off);
+-		mutex_unlock(&log->mutex);
+-		if (!ret)
+-			break;
+-
+-		if (file->f_flags & O_NONBLOCK) {
+-			ret = -EAGAIN;
+-			break;
+-		}
+-
+-		if (signal_pending(current)) {
+-			ret = -EINTR;
+-			break;
+-		}
+-
+-		schedule();
+-	}
+-
+-	finish_wait(&log->wq, &wait);
+-	if (ret)
+-		return ret;
+-
+-	mutex_lock(&log->mutex);
+-
+-	if (!reader->r_all)
+-		reader->r_off = get_next_entry_by_uid(log,
+-			reader->r_off, current_euid());
+-
+-	/* is there still something to read or did we race? */
+-	if (unlikely(log->w_off == reader->r_off)) {
+-		mutex_unlock(&log->mutex);
+-		goto start;
+-	}
+-
+-	/* get the size of the next entry */
+-	ret = get_user_hdr_len(reader->r_ver) +
+-		get_entry_msg_len(log, reader->r_off);
+-	if (count < ret) {
+-		ret = -EINVAL;
+-		goto out;
+-	}
+-
+-	/* get exactly one entry from the log */
+-	ret = do_read_log_to_user(log, reader, buf, ret);
+-
+-out:
+-	mutex_unlock(&log->mutex);
+-
+-	return ret;
+-}
+-
+-
+-static struct logger_log *get_log_from_minor(int);
+-
+-/*
+- * logger_open - the log's open() file operation
+- *
+- * Note how near a no-op this is in the write-only case. Keep it that way!
+- */
+-static int logger_open(struct inode *inode, struct file *file)
+-{
+-	struct logger_log *log;
+-	int ret;
+-
+-	ret = nonseekable_open(inode, file);
+-	if (ret)
+-		return ret;
+-
+-	log = get_log_from_minor(MINOR(inode->i_rdev));
+-	if (!log)
+-		return -ENODEV;
+-
+-	if (file->f_mode & FMODE_READ) {
+-		struct logger_reader *reader;
+-
+-		reader = kmalloc(sizeof(struct logger_reader), GFP_KERNEL);
+-		if (!reader)
+-			return -ENOMEM;
+-
+-		reader->log = log;
+-		reader->r_ver = 1;
+-		reader->r_all = in_egroup_p(inode->i_gid) ||
+-			capable(CAP_SYSLOG);
+-
+-		INIT_LIST_HEAD(&reader->list);
+-
+-		mutex_lock(&log->mutex);
+-		reader->r_off = log->head;
+-		list_add_tail(&reader->list, &log->readers);
+-		mutex_unlock(&log->mutex);
+-
+-		file->private_data = reader;
+-	} else
+-		file->private_data = log;
+-
+-	return 0;
+-}
+-
+-/*
+- * logger_release - the log's release file operation
+- *
+- * Note this is a total no-op in the write-only case. Keep it that way!
+- */
+-static int logger_release(struct inode *ignored, struct file *file)
+-{
+-	if (file->f_mode & FMODE_READ) {
+-		struct logger_reader *reader = file->private_data;
+-		struct logger_log *log = reader->log;
+-
+-		mutex_lock(&log->mutex);
+-		list_del(&reader->list);
+-		mutex_unlock(&log->mutex);
+-
+-		kfree(reader);
+-	}
+-
+-	return 0;
+-}
+-
+-/*
+- * logger_poll - the log's poll file operation, for poll/select/epoll
+- *
+- * Note we always return POLLOUT, because you can always write() to the log.
+- * Note also that, strictly speaking, a return value of POLLIN does not
+- * guarantee that the log is readable without blocking, as there is a small
+- * chance that the writer can lap the reader in the interim between poll()
+- * returning and the read() request.
+- */
+-static unsigned int logger_poll(struct file *file, poll_table *wait)
+-{
+-	struct logger_reader *reader;
+-	struct logger_log *log;
+-	unsigned int ret = POLLOUT | POLLWRNORM;
+-
+-	if (!(file->f_mode & FMODE_READ))
+-		return ret;
+-
+-	reader = file->private_data;
+-	log = reader->log;
+-
+-	poll_wait(file, &log->wq, wait);
+-
+-	mutex_lock(&log->mutex);
+-	if (!reader->r_all)
+-		reader->r_off = get_next_entry_by_uid(log,
+-			reader->r_off, current_euid());
+-
+-	if (log->w_off != reader->r_off)
+-		ret |= POLLIN | POLLRDNORM;
+-	mutex_unlock(&log->mutex);
+-
+-	return ret;
+-}
+-
+-static const struct file_operations last_log_fops = {
+-	.owner = THIS_MODULE,
+-	.read = logger_read,
+-	.poll = logger_poll,
+-	.open = logger_open,
+-	.release = logger_release,
+-};
+-
+-/*
+- * Defines a log structure with name 'NAME' and a size of 'SIZE' bytes, which
+- * must be a power of two, and greater than
+- * (LOGGER_ENTRY_MAX_PAYLOAD + sizeof(struct logger_entry)).
+- */
+-
+-DEFINE_LOGGER_DEVICE( log_last_main   , NULL , LOGGER_LOG_LAST_MAIN  , SIZE_LOGCAT_MAIN  , ADDR_LASTLOG_INFO_MAIN  , (&last_log_fops) )
+-DEFINE_LOGGER_DEVICE( log_last_system , NULL , LOGGER_LOG_LAST_SYSTEM, SIZE_LOGCAT_SYSTEM, ADDR_LASTLOG_INFO_SYSTEM, (&last_log_fops) )
+-DEFINE_LOGGER_DEVICE( log_last_events , NULL , LOGGER_LOG_LAST_EVENTS, SIZE_LOGCAT_EVENTS, ADDR_LASTLOG_INFO_EVENTS, (&last_log_fops) )
+-DEFINE_LOGGER_DEVICE( log_last_radio  , NULL , LOGGER_LOG_LAST_RADIO , SIZE_LOGCAT_RADIO , ADDR_LASTLOG_INFO_RADIO , (&last_log_fops) )
+-
+-/*
+- * update_last_log_info()
+- *
+- * Note: Set last_log info
+- */
+-void update_last_log_info(void *log)
+-{
+-	struct logger_log_info *log_info = (struct logger_log_info *)log;
+-	last_log_uninit_info_type *pLastLogInfo = (last_log_uninit_info_type *)ADDR_LASTLOGCAT_INFO;
+-
+-	if (ADDR_LOGGER_INFO_MAIN == log_info)
+-	{
+-		pLastLogInfo->info[LOGGER_INFO_MAIN].head = log_info->head;
+-		pLastLogInfo->info[LOGGER_INFO_MAIN].w_off = log_info->w_off;
+-	}
+-	else if (ADDR_LOGGER_INFO_SYSTEM == log_info)
+-	{
+-		pLastLogInfo->info[LOGGER_INFO_SYSTEM].head = log_info->head;
+-		pLastLogInfo->info[LOGGER_INFO_SYSTEM].w_off = log_info->w_off;
+-	}
+-	else if (ADDR_LOGGER_INFO_EVENTS == log_info)
+-	{
+-		pLastLogInfo->info[LOGGER_INFO_EVENTS].head = log_info->head;
+-		pLastLogInfo->info[LOGGER_INFO_EVENTS].w_off = log_info->w_off;
+-	}
+-	else if (ADDR_LOGGER_INFO_RADIO == log_info)
+-	{
+-		pLastLogInfo->info[LOGGER_INFO_RADIO].head = log_info->head;
+-		pLastLogInfo->info[LOGGER_INFO_RADIO].w_off = log_info->w_off;
+-	}
+-}
+-
+-static struct logger_log *get_log_from_minor(int minor)
+-{
+-	if (log_last_main.misc.minor == minor)
+-		return &log_last_main;
+-	if (log_last_system.misc.minor == minor)
+-		return &log_last_system;
+-	if (log_last_events.misc.minor == minor)
+-		return &log_last_events;
+-	if (log_last_radio.misc.minor == minor)
+-		return &log_last_radio;
+-	return NULL;
+-}
+-
+-/*
+- * init_log()
+- *
+- * Note:
+- */
+-static int __init init_log(struct logger_log *log)
+-{
+-	int ret;
+-
+-	ret = misc_register(&log->misc);
+-	if (unlikely(ret)) {
+-		printk(KERN_ERR "kcjlog: failed to register misc "
+-		       "device for log '%s'!\n", log->misc.name);
+-		return ret;
+-	}
+-
+-	printk(KERN_ERR "kcjlog: created %luK log '%s'\n",
+-	       (unsigned long) log->size >> 10, log->misc.name);
+-
+-	return 0;
+-}
+-
+ /*
+  * create_last_log_device()
+  *
+diff --color -ru /tmp/kyl23clean/drivers/staging/android/logger.c kernel-kc01/drivers/staging/android/logger.c
+--- /tmp/kyl23clean/drivers/staging/android/logger.c	2016-06-13 12:06:22.000000000 +0800
++++ kernel-kc01/drivers/staging/android/logger.c	2014-11-18 20:30:28.000000000 +0800
+@@ -22,7 +22,6 @@
+  * (C) 2012 KYOCERA Corporation
+  * (C) 2013 KYOCERA Corporation
+  * (C) 2014 KYOCERA Corporation
+- * (C) 2015 KYOCERA Corporation
+  */
+ 
+ #include <linux/sched.h>
+@@ -35,7 +34,6 @@
+ #include <linux/time.h>
+ #include "resetlog.h"
+ #include "logger.h"
+-#include <linux/kcjlog.h>
+ 
+ #include <asm/ioctls.h>
+ 
+@@ -60,8 +58,31 @@
+ 	size_t			head;	/* new readers start here */
+ 	size_t			size;	/* size of the log */
+ 	struct logger_log_info  *log_info;
++#ifdef CONFIG_DEBUG_LAST_LOGCAT
++	struct logger_log_info	*last_log_info;
++#endif /* CONFIG_DEBUG_LAST_LOGCAT */
+ };
+ 
++#ifdef CONFIG_DEBUG_LAST_LOGCAT
++#define DEFINE_LOGGER_DEVICE(VAR, ADDR, NAME, SIZE, LOGGER_INFO, LOGGER_FOPS, LAST_LOGGER_INFO) \
++static struct logger_log VAR = { \
++        .buffer = ADDR, \
++        .misc = { \
++                .minor = MISC_DYNAMIC_MINOR, \
++                .name = NAME, \
++                .fops = LOGGER_FOPS, \
++                .parent = NULL, \
++        }, \
++        .wq = __WAIT_QUEUE_HEAD_INITIALIZER(VAR .wq), \
++        .readers = LIST_HEAD_INIT(VAR .readers), \
++        .mutex = __MUTEX_INITIALIZER(VAR .mutex), \
++        .w_off = 0, \
++        .head = 0, \
++        .size = SIZE, \
++        .log_info = LOGGER_INFO, \
++        .last_log_info = LAST_LOGGER_INFO, \
++};
++#else
+ #define DEFINE_LOGGER_DEVICE(VAR, ADDR, NAME, SIZE, LOGGER_INFO, LOGGER_FOPS) \
+ static struct logger_log VAR = { \
+ 	.buffer = (unsigned char *)(ADDR), \
+@@ -79,6 +100,7 @@
+ 	.size = SIZE, \
+ 	.log_info = LOGGER_INFO, \
+ };
++#endif /* CONFIG_DEBUG_LAST_LOGCAT */
+ 
+ /*
+  * struct logger_reader - a logging device open for reading
+@@ -398,6 +420,16 @@
+ 	return 0;
+ }
+ 
++#ifdef CONFIG_DEBUG_LAST_LOGCAT
++static void update_last_log_info(struct logger_log *log)
++{
++	if (log->last_log_info) {
++		log->last_log_info->head  = log->head;
++		log->last_log_info->w_off = log->w_off;
++	}
++}
++#endif /* CONFIG_DEBUG_LAST_LOGCAT */
++
+ /*
+  * fix_up_readers - walk the list of all readers and "fix up" any who were
+  * lapped by the writer; also do the same for the default "start head".
+@@ -528,7 +560,7 @@
+ 			log->w_off = orig;
+ 			log->log_info->w_off = log->w_off;
+ #ifdef CONFIG_DEBUG_LAST_LOGCAT
+-			update_last_log_info((void *)log->log_info);
++			update_last_log_info(log);
+ #endif /* CONFIG_DEBUG_LAST_LOGCAT */
+ 			mutex_unlock(&log->mutex);
+ 			return nr;
+@@ -538,7 +570,7 @@
+ 		ret += nr;
+ 	}
+ #ifdef CONFIG_DEBUG_LAST_LOGCAT
+-	update_last_log_info((void *)log->log_info);
++	update_last_log_info(log);
+ #endif /* CONFIG_DEBUG_LAST_LOGCAT */
+ 
+ 	mutex_unlock(&log->mutex);
+@@ -755,10 +787,21 @@
+  * must be a power of two, and greater than
+  * (LOGGER_ENTRY_MAX_PAYLOAD + sizeof(struct logger_entry)).
+  */
++#ifdef CONFIG_DEBUG_LAST_LOGCAT
++DEFINE_LOGGER_DEVICE( log_main  , ADDR_LOGCAT_MAIN  , LOGGER_LOG_MAIN  , SIZE_LOGCAT_MAIN  , ADDR_LOGGER_INFO_MAIN  , (&logger_fops) , ADDR_LASTLOG_INFO_MAIN   )
++DEFINE_LOGGER_DEVICE( log_system, ADDR_LOGCAT_SYSTEM, LOGGER_LOG_SYSTEM, SIZE_LOGCAT_SYSTEM, ADDR_LOGGER_INFO_SYSTEM, (&logger_fops) , ADDR_LASTLOG_INFO_SYSTEM )
++DEFINE_LOGGER_DEVICE( log_events, ADDR_LOGCAT_EVENTS, LOGGER_LOG_EVENTS, SIZE_LOGCAT_EVENTS, ADDR_LOGGER_INFO_EVENTS, (&logger_fops) , ADDR_LASTLOG_INFO_EVENTS )
++DEFINE_LOGGER_DEVICE( log_radio , ADDR_LOGCAT_RADIO , LOGGER_LOG_RADIO , SIZE_LOGCAT_RADIO , ADDR_LOGGER_INFO_RADIO , (&logger_fops) , ADDR_LASTLOG_INFO_RADIO  )
++DEFINE_LOGGER_DEVICE( log_last_main   , NULL , LOGGER_LOG_LAST_MAIN  , SIZE_LOGCAT_MAIN  , ADDR_LASTLOG_INFO_MAIN  , (&logger_fops) , NULL )
++DEFINE_LOGGER_DEVICE( log_last_system , NULL , LOGGER_LOG_LAST_SYSTEM, SIZE_LOGCAT_SYSTEM, ADDR_LASTLOG_INFO_SYSTEM, (&logger_fops) , NULL )
++DEFINE_LOGGER_DEVICE( log_last_events , NULL , LOGGER_LOG_LAST_EVENTS, SIZE_LOGCAT_EVENTS, ADDR_LASTLOG_INFO_EVENTS, (&logger_fops) , NULL )
++DEFINE_LOGGER_DEVICE( log_last_radio  , NULL , LOGGER_LOG_LAST_RADIO , SIZE_LOGCAT_RADIO , ADDR_LASTLOG_INFO_RADIO , (&logger_fops) , NULL )
++#else
+ DEFINE_LOGGER_DEVICE( log_main  , ADDR_LOGCAT_MAIN  , LOGGER_LOG_MAIN  , SIZE_LOGCAT_MAIN  , ADDR_LOGGER_INFO_MAIN  , (&logger_fops) )
+ DEFINE_LOGGER_DEVICE( log_system, ADDR_LOGCAT_SYSTEM, LOGGER_LOG_SYSTEM, SIZE_LOGCAT_SYSTEM, ADDR_LOGGER_INFO_SYSTEM, (&logger_fops) )
+ DEFINE_LOGGER_DEVICE( log_events, ADDR_LOGCAT_EVENTS, LOGGER_LOG_EVENTS, SIZE_LOGCAT_EVENTS, ADDR_LOGGER_INFO_EVENTS, (&logger_fops) )
+ DEFINE_LOGGER_DEVICE( log_radio , ADDR_LOGCAT_RADIO , LOGGER_LOG_RADIO , SIZE_LOGCAT_RADIO , ADDR_LOGGER_INFO_RADIO , (&logger_fops) )
++#endif /* CONFIG_DEBUG_LAST_LOGCAT */
+ 
+ static struct logger_log *get_log_from_minor(int minor)
+ {
+@@ -770,6 +813,16 @@
+ 		return &log_radio;
+ 	if (log_system.misc.minor == minor)
+ 		return &log_system;
++#ifdef CONFIG_DEBUG_LAST_LOGCAT
++	if (log_last_main.misc.minor == minor)
++		return &log_last_main;
++	if (log_last_system.misc.minor == minor)
++		return &log_last_system;
++	if (log_last_events.misc.minor == minor)
++		return &log_last_events;
++	if (log_last_radio.misc.minor == minor)
++		return &log_last_radio;
++#endif /* CONFIG_DEBUG_LAST_LOGCAT */
+ 	return NULL;
+ }
+ 
+diff --color -ru /tmp/kyl23clean/drivers/staging/android/logger.h kernel-kc01/drivers/staging/android/logger.h
+--- /tmp/kyl23clean/drivers/staging/android/logger.h	2016-06-13 12:06:22.000000000 +0800
++++ kernel-kc01/drivers/staging/android/logger.h	2014-11-18 20:30:28.000000000 +0800
+@@ -19,7 +19,6 @@
+  * (C) 2012 KYOCERA Corporation
+  * (C) 2013 KYOCERA Corporation
+  * (C) 2014 KYOCERA Corporation
+- * (C) 2015 KYOCERA Corporation
+  */
+ 
+ #ifndef _LINUX_LOGGER_H
+@@ -68,6 +67,13 @@
+ #define LOGGER_LOG_SYSTEM	"log_system"	/* system/framework messages */
+ #define LOGGER_LOG_MAIN		"log_main"	/* everything else */
+ 
++#ifdef CONFIG_DEBUG_LAST_LOGCAT
++#define LOGGER_LOG_LAST_RADIO	"log_last_radio"
++#define LOGGER_LOG_LAST_EVENTS	"log_last_events"
++#define LOGGER_LOG_LAST_SYSTEM	"log_last_system"
++#define LOGGER_LOG_LAST_MAIN	"log_last_main"
++#endif /* CONFIG_DEBUG_LAST_LOGCAT */
++
+ #define LOGGER_ENTRY_MAX_PAYLOAD	4076
+ 
+ #define __LOGGERIO	0xAE
+@@ -84,5 +90,11 @@
+ #define ADDR_LOGGER_INFO_SYSTEM ( &((ram_log_info_type *)ADDR_CONTROL_INFO)->info[LOGGER_INFO_SYSTEM] )
+ #define ADDR_LOGGER_INFO_EVENTS ( &((ram_log_info_type *)ADDR_CONTROL_INFO)->info[LOGGER_INFO_EVENTS] )
+ #define ADDR_LOGGER_INFO_RADIO  ( &((ram_log_info_type *)ADDR_CONTROL_INFO)->info[LOGGER_INFO_RADIO ] )
++#ifdef CONFIG_DEBUG_LAST_LOGCAT
++#define ADDR_LASTLOG_INFO_MAIN   ( &((last_log_uninit_info_type *)ADDR_LASTLOGCAT_INFO)->info[LOGGER_INFO_MAIN  ] )
++#define ADDR_LASTLOG_INFO_SYSTEM ( &((last_log_uninit_info_type *)ADDR_LASTLOGCAT_INFO)->info[LOGGER_INFO_SYSTEM] )
++#define ADDR_LASTLOG_INFO_EVENTS ( &((last_log_uninit_info_type *)ADDR_LASTLOGCAT_INFO)->info[LOGGER_INFO_EVENTS] )
++#define ADDR_LASTLOG_INFO_RADIO  ( &((last_log_uninit_info_type *)ADDR_LASTLOGCAT_INFO)->info[LOGGER_INFO_RADIO ] )
++#endif /* CONFIG_DEBUG_LAST_LOGCAT */
+ 
+ #endif /* _LINUX_LOGGER_H */
+diff --color -ru /tmp/kyl23clean/drivers/usb/gadget/android.c kernel-kc01/drivers/usb/gadget/android.c
+--- /tmp/kyl23clean/drivers/usb/gadget/android.c	2016-06-13 12:06:22.000000000 +0800
++++ kernel-kc01/drivers/usb/gadget/android.c	2014-11-18 20:30:28.000000000 +0800
+@@ -22,7 +22,6 @@
+  * (C) 2012 KYOCERA Corporation
+  * (C) 2013 KYOCERA Corporation
+  * (C) 2014 KYOCERA Corporation
+- * (C) 2015 KYOCERA Corporation
+  */
+ 
+ /* #define DEBUG */
+@@ -2426,7 +2425,6 @@
+ 			adb_mode_flg = true;
+ 		}
+ 	}
+-
+ 	if (sp_mode_flg == true && adb_mode_flg == false) {
+ 		strcpy(serial_string, "KYOCERA");
+ 	}
+@@ -3027,7 +3025,7 @@
+ 	/* Default strings - should be updated by userspace */
+ 	strlcpy(manufacturer_string, "Kyocera Corporation",
+ 		sizeof(manufacturer_string) - 1);
+-	strlcpy(product_string, "KYL23", sizeof(product_string) - 1);
++	strlcpy(product_string, "KC-01", sizeof(product_string) - 1);
+ 	strlcpy(serial_string, "0123456789ABCDEF", sizeof(serial_string) - 1);
+ 	strlcpy(kc_serial_string, "0123456789ABCDEF", sizeof(kc_serial_string) - 1);
+ 
+diff --color -ru /tmp/kyl23clean/drivers/usb/gadget/f_diag.c kernel-kc01/drivers/usb/gadget/f_diag.c
+--- /tmp/kyl23clean/drivers/usb/gadget/f_diag.c	2016-06-13 12:06:22.000000000 +0800
++++ kernel-kc01/drivers/usb/gadget/f_diag.c	2014-11-18 20:30:28.000000000 +0800
+@@ -21,7 +21,6 @@
+  * (C) 2012 KYOCERA Corporation
+  * (C) 2013 KYOCERA Corporation
+  * (C) 2014 KYOCERA Corporation
+- * (C) 2015 KYOCERA Corporation
+  */
+ 
+ #include <linux/init.h>
+@@ -136,7 +135,7 @@
+ 	NULL,
+ };
+ 
+-static const char cdc_interface[] = "-au KYL23 High Speed Serial Port";
++static const char cdc_interface[] = "KC-01 High Speed Serial Port";
+ 
+ static struct usb_string cdc_interface_string[] = {
+ 	{0, cdc_interface},
+diff --color -ru /tmp/kyl23clean/drivers/usb/gadget/f_kc_serial.c kernel-kc01/drivers/usb/gadget/f_kc_serial.c
+--- /tmp/kyl23clean/drivers/usb/gadget/f_kc_serial.c	2016-06-13 12:06:22.000000000 +0800
++++ kernel-kc01/drivers/usb/gadget/f_kc_serial.c	2014-11-18 20:30:28.000000000 +0800
+@@ -15,7 +15,6 @@
+  * (C) 2012 KYOCERA Corporation
+  * (C) 2013 KYOCERA Corporation
+  * (C) 2014 KYOCERA Corporation
+- * (C) 2015 KYOCERA Corporation
+  */
+ 
+ #include <linux/slab.h>
+@@ -231,7 +230,7 @@
+ /* string descriptors: */
+ 
+ static struct usb_string kc_gser_string_defs[] = {
+-	[0].s = "au KYL23",
++	[0].s = "KC-01",
+ 	{  } /* end of list */
+ };
+ 
+diff --color -ru /tmp/kyl23clean/drivers/usb/gadget/f_mass_storage.c kernel-kc01/drivers/usb/gadget/f_mass_storage.c
+--- /tmp/kyl23clean/drivers/usb/gadget/f_mass_storage.c	2016-06-13 12:06:22.000000000 +0800
++++ kernel-kc01/drivers/usb/gadget/f_mass_storage.c	2014-11-18 20:30:28.000000000 +0800
+@@ -274,7 +274,6 @@
+ * (C) 2012 KYOCERA Corporation
+ * (C) 2013 KYOCERA Corporation
+ * (C) 2014 KYOCERA Corporation
+-* (C) 2015 KYOCERA Corporation
+ */
+ 
+ /* #define VERBOSE_DEBUG */
+@@ -316,7 +315,7 @@
+ 
+ #ifndef FEATURE_KYOCERA_DATA_QCOM
+ #define VENDOR_NAME		"KYOCERA"
+-#define PRODUCT_NAME		"KYL23"
++#define PRODUCT_NAME		"KC-01"
+ #define RELEASE_NO		0x0100
+ #endif /* FEATURE_KYOCERA_DATA_QCOM */
+ 
+diff --color -ru /tmp/kyl23clean/drivers/usb/gadget/f_ncm.c kernel-kc01/drivers/usb/gadget/f_ncm.c
+--- /tmp/kyl23clean/drivers/usb/gadget/f_ncm.c	2016-06-13 12:06:22.000000000 +0800
++++ kernel-kc01/drivers/usb/gadget/f_ncm.c	2014-11-18 20:30:28.000000000 +0800
+@@ -20,7 +20,6 @@
+  * (C) 2012 KYOCERA Corporation
+  * (C) 2013 KYOCERA Corporation
+  * (C) 2014 KYOCERA Corporation
+- * (C) 2015 KYOCERA Corporation
+  */
+ 
+ #include <linux/kernel.h>
+@@ -369,7 +368,7 @@
+ 	[NCM_STRING_DATA_IDX].s = "CDC Network Data",
+ 	[STRING_IAD_IDX].s = "CDC NCM",
+ #else
+-	[STRING_CTRL_IDX].s = "au KYL23",
++	[STRING_CTRL_IDX].s = "KC-01",
+ 	[STRING_MAC_IDX].s = NULL /* DYNAMIC */,
+ #endif
+ 	{  } /* end of list */
+diff --color -ru /tmp/kyl23clean/drivers/usb/otg/msm_otg.c kernel-kc01/drivers/usb/otg/msm_otg.c
+--- /tmp/kyl23clean/drivers/usb/otg/msm_otg.c	2016-06-13 12:06:22.000000000 +0800
++++ kernel-kc01/drivers/usb/otg/msm_otg.c	2014-11-18 20:30:28.000000000 +0800
+@@ -15,7 +15,6 @@
+  * (C) 2012 KYOCERA Corporation
+  * (C) 2013 KYOCERA Corporation
+  * (C) 2014 KYOCERA Corporation
+- * (C) 2015 KYOCERA Corporation
+ */
+ 
+ 
+@@ -87,8 +86,8 @@
+ 
+ #define USB_SUSPEND_DELAY_TIME	(500 * HZ/1000) /* 500 msec */
+ 
+-#define USB_PARAMETER_OVERRIDE_B_VAL    0x6B
+-#define USB_PARAMETER_OVERRIDE_C_VAL    0x30
++#define USB_PARAMETER_OVERRIDE_B_VAL    0x69
++#define USB_PARAMETER_OVERRIDE_C_VAL    0x34
+ 
+ u32 usb_param_override_b = USB_PARAMETER_OVERRIDE_B_VAL;
+ u32 usb_param_override_c = USB_PARAMETER_OVERRIDE_C_VAL;
+diff --color -ru /tmp/kyl23clean/drivers/video/msm/mdss/mdss_debug.c kernel-kc01/drivers/video/msm/mdss/mdss_debug.c
+--- /tmp/kyl23clean/drivers/video/msm/mdss/mdss_debug.c	2016-06-13 12:06:22.000000000 +0800
++++ kernel-kc01/drivers/video/msm/mdss/mdss_debug.c	2014-11-18 20:30:28.000000000 +0800
+@@ -1,4 +1,4 @@
+-/* Copyright (c) 2009-2013, 2016, The Linux Foundation. All rights reserved.
++/* Copyright (c) 2009-2013, The Linux Foundation. All rights reserved.
+  *
+  * This program is free software; you can redistribute it and/or modify
+  * it under the terms of the GNU General Public License version 2 and
+@@ -105,7 +105,7 @@
+ {
+ 	struct mdss_debug_base *dbg = file->private_data;
+ 	int len = 0;
+-	char buf[24] = {'\0'};
++	char buf[24];
+ 
+ 	if (!dbg)
+ 		return -ENODEV;
+@@ -114,10 +114,10 @@
+ 		return 0;	/* the end */
+ 
+ 	len = snprintf(buf, sizeof(buf), "0x%08x %x\n", dbg->off, dbg->cnt);
+-	if (len < 0 || len >= sizeof(buf))
++	if (len < 0)
+ 		return 0;
+ 
+-	if ((count < sizeof(buf)) || copy_to_user(buff, buf, len))
++	if (copy_to_user(buff, buf, len))
+ 		return -EFAULT;
+ 
+ 	*ppos += len;	/* increase offset */
+diff --color -ru /tmp/kyl23clean/fs/pipe.c kernel-kc01/fs/pipe.c
+--- /tmp/kyl23clean/fs/pipe.c	2016-06-13 12:06:22.000000000 +0800
++++ kernel-kc01/fs/pipe.c	2014-11-18 20:30:28.000000000 +0800
+@@ -104,27 +104,25 @@
+ }
+ 
+ static int
+-pipe_iov_copy_from_user(void *addr, int *offset, struct iovec *iov,
+-			size_t *remaining, int atomic)
++pipe_iov_copy_from_user(void *to, struct iovec *iov, unsigned long len,
++			int atomic)
+ {
+ 	unsigned long copy;
+ 
+-	while (*remaining > 0) {
++	while (len > 0) {
+ 		while (!iov->iov_len)
+ 			iov++;
+-		copy = min_t(unsigned long, *remaining, iov->iov_len);
++		copy = min_t(unsigned long, len, iov->iov_len);
+ 
+ 		if (atomic) {
+-			if (__copy_from_user_inatomic(addr + *offset,
+-						      iov->iov_base, copy))
++			if (__copy_from_user_inatomic(to, iov->iov_base, copy))
+ 				return -EFAULT;
+ 		} else {
+-			if (copy_from_user(addr + *offset,
+-					   iov->iov_base, copy))
++			if (copy_from_user(to, iov->iov_base, copy))
+ 				return -EFAULT;
+ 		}
+-		*offset += copy;
+-		*remaining -= copy;
++		to += copy;
++		len -= copy;
+ 		iov->iov_base += copy;
+ 		iov->iov_len -= copy;
+ 	}
+@@ -132,27 +130,25 @@
+ }
+ 
+ static int
+-pipe_iov_copy_to_user(struct iovec *iov, void *addr, int *offset,
+-		      size_t *remaining, int atomic)
++pipe_iov_copy_to_user(struct iovec *iov, const void *from, unsigned long len,
++		      int atomic)
+ {
+ 	unsigned long copy;
+ 
+-	while (*remaining > 0) {
++	while (len > 0) {
+ 		while (!iov->iov_len)
+ 			iov++;
+-		copy = min_t(unsigned long, *remaining, iov->iov_len);
++		copy = min_t(unsigned long, len, iov->iov_len);
+ 
+ 		if (atomic) {
+-			if (__copy_to_user_inatomic(iov->iov_base,
+-						    addr + *offset, copy))
++			if (__copy_to_user_inatomic(iov->iov_base, from, copy))
+ 				return -EFAULT;
+ 		} else {
+-			if (copy_to_user(iov->iov_base,
+-					 addr + *offset, copy))
++			if (copy_to_user(iov->iov_base, from, copy))
+ 				return -EFAULT;
+ 		}
+-		*offset += copy;
+-		*remaining -= copy;
++		from += copy;
++		len -= copy;
+ 		iov->iov_base += copy;
+ 		iov->iov_len -= copy;
+ 	}
+@@ -388,7 +384,7 @@
+ 			struct pipe_buffer *buf = pipe->bufs + curbuf;
+ 			const struct pipe_buf_operations *ops = buf->ops;
+ 			void *addr;
+-			size_t chars = buf->len, remaining;
++			size_t chars = buf->len;
+ 			int error, atomic;
+ 
+ 			if (chars > total_len)
+@@ -402,11 +398,9 @@
+ 			}
+ 
+ 			atomic = !iov_fault_in_pages_write(iov, chars);
+-			remaining = chars;
+ redo:
+ 			addr = ops->map(pipe, buf, atomic);
+-			error = pipe_iov_copy_to_user(iov, addr, &buf->offset,
+-						      &remaining, atomic);
++			error = pipe_iov_copy_to_user(iov, addr + buf->offset, chars, atomic);
+ 			ops->unmap(pipe, buf, addr);
+ 			if (unlikely(error)) {
+ 				/*
+@@ -421,6 +415,7 @@
+ 				break;
+ 			}
+ 			ret += chars;
++			buf->offset += chars;
+ 			buf->len -= chars;
+ 
+ 			/* Was it a packet buffer? Clean up and exit */
+@@ -527,7 +522,6 @@
+ 		if (ops->can_merge && offset + chars <= PAGE_SIZE) {
+ 			int error, atomic = 1;
+ 			void *addr;
+-			size_t remaining = chars;
+ 
+ 			error = ops->confirm(pipe, buf);
+ 			if (error)
+@@ -536,8 +530,8 @@
+ 			iov_fault_in_pages_read(iov, chars);
+ redo1:
+ 			addr = ops->map(pipe, buf, atomic);
+-			error = pipe_iov_copy_from_user(addr, &offset, iov,
+-							&remaining, atomic);
++			error = pipe_iov_copy_from_user(offset + addr, iov,
++							chars, atomic);
+ 			ops->unmap(pipe, buf, addr);
+ 			ret = error;
+ 			do_wakeup = 1;
+@@ -572,8 +566,6 @@
+ 			struct page *page = pipe->tmp_page;
+ 			char *src;
+ 			int error, atomic = 1;
+-			int offset = 0;
+-			size_t remaining;
+ 
+ 			if (!page) {
+ 				page = alloc_page(GFP_HIGHUSER);
+@@ -594,15 +586,14 @@
+ 				chars = total_len;
+ 
+ 			iov_fault_in_pages_read(iov, chars);
+-			remaining = chars;
+ redo2:
+ 			if (atomic)
+ 				src = kmap_atomic(page);
+ 			else
+ 				src = kmap(page);
+ 
+-			error = pipe_iov_copy_from_user(src, &offset, iov,
+-							&remaining, atomic);
++			error = pipe_iov_copy_from_user(src, iov, chars,
++							atomic);
+ 			if (atomic)
+ 				kunmap_atomic(src);
+ 			else
+diff --color -ru /tmp/kyl23clean/HowToBuild kernel-kc01/HowToBuild
+--- /tmp/kyl23clean/HowToBuild	2016-01-25 16:04:17.000000000 +0800
++++ kernel-kc01/HowToBuild	2014-12-16 12:42:55.000000000 +0800
+@@ -1,4 +1,4 @@
+-KYOCERA Corporation
++2014.12.18 KYOCERA Corporation
+ 
+ ●ビルド手順
+ 1. Code Aurora Forum (CAF) よりBase環境をDownloadする。
+@@ -22,7 +22,7 @@
+ 4. 下記Commandを実行します。
+     $ source build/envsetup.sh
+     $ choosecombo release msm8226 user
+-    $ make clean && make -j8 BOARD_DELTAIMAGE_FILE_SYSTEM_TYPE=ext4 BOARD_SECURITYIMAGE_FILE_SYSTEM_TYPE=ext4 BOARD_KERNEL_CMDLINE=console=ttyHSL0,115200,n8 no_console_suspend=1 androidboot.console=ttyHSL0 androidboot.hardware=qcom user_debug=31 msm_rtb.filter=0x37 BOARD_BOOTIMAGE_PARTITION_SIZE=16777216 BOARD_RECOVERYIMAGE_PARTITION_SIZE=16777216 BOARD_SYSTEMIMAGE_PARTITION_SIZE=1606418432 BOARD_USERDATAIMAGE_PARTITION_SIZE=13131317248 BOARD_CACHEIMAGE_PARTITION_SIZE=398458880 BOARD_PERSISTIMAGE_PARTITION_SIZE=8388608 BOARD_SECURITYIMAGE_PARTITION_SIZE=8388608 PRODUCT_BOOT_JARS:=core:conscrypt:okhttp:core-junit:bouncycastle:ext:framework:framework2:android.policy:services:apache-xml:webviewchromium:qcmediaplayer:org.codeaurora.Performance
++    $ make clean && make -j8 BOARD_SECURITYIMAGE_FILE_SYSTEM_TYPE=ext4 BOARD_KERNEL_CMDLINE=console=ttyHSL0,115200,n8 no_console_suspend=1 androidboot.console=ttyHSL0 androidboot.hardware=qcom user_debug=31 msm_rtb.filter=0x37 BOARD_BOOTIMAGE_PARTITION_SIZE=16777216 BOARD_RECOVERYIMAGE_PARTITION_SIZE=16777216 BOARD_SYSTEMIMAGE_PARTITION_SIZE=1606418432 BOARD_USERDATAIMAGE_PARTITION_SIZE=13131317248 BOARD_CACHEIMAGE_PARTITION_SIZE=398458880 BOARD_PERSISTIMAGE_PARTITION_SIZE=8388608 BOARD_SECURITYIMAGE_PARTITION_SIZE=8388608 PRODUCT_BOOT_JARS:=core:conscrypt:okhttp:core-junit:bouncycastle:ext:framework:framework2:android.policy:services:apache-xml:webviewchromium:qcmediaplayer:org.codeaurora.Performance
+ 
+     Note:"-j8"はBuild環境に合わせて変更ください。
+ 
+diff --color -ru /tmp/kyl23clean/include/linux/kcjlog.h kernel-kc01/include/linux/kcjlog.h
+--- /tmp/kyl23clean/include/linux/kcjlog.h	2016-06-13 12:06:22.000000000 +0800
++++ kernel-kc01/include/linux/kcjlog.h	2014-11-18 20:30:28.000000000 +0800
+@@ -6,7 +6,6 @@
+ 
+ This software is contributed or developed by KYOCERA Corporation.
+ (C) 2014 KYOCERA Corporation
+-(C) 2015 KYOCERA Corporation
+ 
+ This program is free software; you can redistribute it and/or modify
+ it under the terms of the GNU General Public License version 2 and
+@@ -153,17 +152,5 @@
+ 	unsigned char* crash_system,
+ 	unsigned int bufsize);
+ 
+-#ifdef CONFIG_DEBUG_LAST_LOGCAT
+-/*====*====*====*====*====*====*====*====*====*====*====*====*====*====*
+- * LAST LOGCAT
+-*====*====*====*====*====*====*====*====*====*====*====*====*====*====*/
+-/*
+- * update_last_log_info()
+- *
+- * Note: Set last_log info
+- */
+-void update_last_log_info(void *log);
+-#endif /* CONFIG_DEBUG_LAST_LOGCAT */
+-
+ #endif /* _KCJLOG_H_ */
+ 
+diff --color -ru /tmp/kyl23clean/include/linux/yas_cfg.h kernel-kc01/include/linux/yas_cfg.h
+--- /tmp/kyl23clean/include/linux/yas_cfg.h	2016-06-13 12:06:22.000000000 +0800
++++ kernel-kc01/include/linux/yas_cfg.h	2014-11-18 20:30:28.000000000 +0800
+@@ -1,7 +1,6 @@
+ /*
+  * This software is contributed or developed by KYOCERA Corporation.
+  * (C) 2014 KYOCERA Corporation
+- * (C) 2015 KYOCERA Corporation
+  */
+ /*
+  * Copyright (c) 2010-2012 Yamaha Corporation
+@@ -227,7 +226,7 @@
+ #define YAS_WS1_2_MAGCALIB_DISTORTION_1	(20)
+ #define YAS_WS1_2_MAGCALIB_DISTORTION_2	(15)
+ #define YAS_WS1_2_MAGCALIB_DISTORTION_3	(10)
+-#define YAS_WS1_2_MAG_STATIC_MATRIX	{9995, 130, 525, -251, 10672, -382, 336, 40, 11299}
++#define YAS_WS1_2_MAG_STATIC_MATRIX	{9527, -143, 537, -161, 9501, -160, 249, 358, 11057}
+ 
+ /* ----------------------------------------------------------------------------
+  *                   Geomagnetic LAB Configuration
+@@ -236,7 +235,7 @@
+ #define YAS_LAB_MAGCALIB_DISTORTION_1	(20)
+ #define YAS_LAB_MAGCALIB_DISTORTION_2	(15)
+ #define YAS_LAB_MAGCALIB_DISTORTION_3	(10)
+-#define YAS_LAB_MAG_STATIC_MATRIX	{9702, 480, 631, -5, 9668, -181, 247, 181, 10669}
++#define YAS_LAB_MAG_STATIC_MATRIX	{9545, 216, 515, -176, 10220, -181, 362, -14, 10683}
+ 
+ /* ----------------------------------------------------------------------------
+  *                    Gyroscope Calibration Configuration
+diff --color -ru /tmp/kyl23clean/kernel/events/core.c kernel-kc01/kernel/events/core.c
+--- /tmp/kyl23clean/kernel/events/core.c	2016-06-13 12:06:22.000000000 +0800
++++ kernel-kc01/kernel/events/core.c	2014-11-18 20:30:28.000000000 +0800
+@@ -6243,9 +6243,6 @@
+ 	if (err)
+ 		return err;
+ 
+-	if (attr.constraint_duplicate || attr.__reserved_1)
+-		return -EINVAL;
+-
+ 	if (!attr.exclude_kernel) {
+ 		if (perf_paranoid_kernel() && !capable(CAP_SYS_ADMIN))
+ 			return -EACCES;
+diff --color -ru /tmp/kyl23clean/net/ipv4/ping.c kernel-kc01/net/ipv4/ping.c
+--- /tmp/kyl23clean/net/ipv4/ping.c	2016-06-13 12:06:22.000000000 +0800
++++ kernel-kc01/net/ipv4/ping.c	2014-11-18 20:30:28.000000000 +0800
+@@ -153,7 +153,6 @@
+ 	if (sk_hashed(sk)) {
+ 		write_lock_bh(&ping_table.lock);
+ 		hlist_nulls_del(&sk->sk_nulls_node);
+-		sk_nulls_node_init(&sk->sk_nulls_node);
+ 		sock_put(sk);
+ 		isk->inet_num = 0;
+ 		isk->inet_sport = 0;
