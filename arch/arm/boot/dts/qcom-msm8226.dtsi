@@ -141,24 +141,12 @@
 					 IRQ_TYPE_LEVEL_HIGH)>;
 	};
 
-	rpm: remoteproc {
-		compatible = "qcom,msm8226-rpm-proc", "qcom,rpm-proc";
+	smd {
+		compatible = "qcom,smd";
 
-		master-stats {
-			compatible = "qcom,rpm-master-stats";
-			qcom,rpm-msg-ram = <&apss_master_stats>,
-					   <&mpss_master_stats>,
-					   <&lpss_master_stats>,
-					   <&pronto_master_stats>;
-			qcom,master-names = "APSS",
-					    "MPSS",
-					    "LPSS",
-					    "PRONTO";
-		};
-
-		smd-edge {
+		rpm {
 			interrupts = <GIC_SPI 168 IRQ_TYPE_EDGE_RISING>;
-			mboxes = <&apcs 0>;
+			qcom,ipc = <&apcs 8 0>;
 			qcom,smd-edge = <15>;
 
 			rpm_requests: rpm-requests {
@@ -209,8 +197,8 @@
 		#size-cells = <1>;
 		ranges;
 
-		smem_region: smem@3000000 {
-			reg = <0x3000000 0x100000>;
+		smem_region: smem@fa00000 {
+			reg = <0xfa00000 0x100000>;
 			no-map;
 		};
 
@@ -253,7 +241,7 @@
 		interrupt-parent = <&intc>;
 		interrupts = <GIC_SPI 158 IRQ_TYPE_EDGE_RISING>;
 
-		mboxes = <&apcs 10>;
+		qcom,ipc = <&apcs 8 10>;
 
 		qcom,local-pid = <0>;
 		qcom,remote-pid = <2>;
@@ -278,7 +266,7 @@
 		interrupt-parent = <&intc>;
 		interrupts = <GIC_SPI 27 IRQ_TYPE_EDGE_RISING>;
 
-		mboxes = <&apcs 14>;
+		qcom,ipc = <&apcs 8 14>;
 
 		qcom,local-pid = <0>;
 		qcom,remote-pid = <1>;
@@ -303,7 +291,7 @@
 		interrupt-parent = <&intc>;
 		interrupts = <GIC_SPI 143 IRQ_TYPE_EDGE_RISING>;
 
-		mboxes = <&apcs 18>;
+		qcom,ipc = <&apcs 8 18>;
 
 		qcom,local-pid = <0>;
 		qcom,remote-pid = <4>;
@@ -327,7 +315,10 @@
 		#address-cells = <1>;
 		#size-cells = <0>;
 
-		mboxes = <0>, <&apcs 13>, <&apcs 9>, <&apcs 19>;
+		qcom,local-host = <0>;
+		qcom,ipc-1 = <&apcs 8 13>;
+		qcom,ipc-2 = <&apcs 8 9>;
+		qcom,ipc-7 = <&apcs 8 19>;
 
 		apps_smsm: apps@0 {
 			reg = <0>;
