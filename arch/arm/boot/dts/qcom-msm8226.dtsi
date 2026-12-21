@@ -626,6 +626,8 @@
 			interrupts = <GIC_SPI 109 IRQ_TYPE_LEVEL_HIGH>;
 			clocks = <&gcc GCC_BLSP1_UART3_APPS_CLK>, <&gcc GCC_BLSP1_AHB_CLK>;
 			clock-names = "core", "iface";
+			pinctrl-names = "default";
+			pinctrl-0 = <&blsp1_uart3_pins>;
 			status = "disabled";
 		};
 
@@ -1151,6 +1153,13 @@
 			blsp1_i2c6_pins: blsp1-i2c6-state {
 				pins = "gpio22", "gpio23";
 				function = "blsp_i2c6";
+				drive-strength = <2>;
+				bias-disable;
+			};
+
+			blsp1_uart3_pins: blsp1-uart3-state {
+				pins = "gpio8", "gpio9";
+				function = "blsp_uart3";
 				drive-strength = <2>;
 				bias-disable;
 			};
