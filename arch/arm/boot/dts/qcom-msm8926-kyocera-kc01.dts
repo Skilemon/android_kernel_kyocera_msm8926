@@ -74,16 +74,18 @@
 	};
 
 	/*
-	 * 3.4 msm8226-720p-mtp.dtsi: volume up/down and camera key on
-	 * GPIO 106/107/108, all active low, 20 ms debounce.
+	 * 3.4 gpio_keys node: volume up/down and camera key on GPIO
+	 * 106/107/108, all active low, 20 ms debounce and wakeup capable.
 	 */
 	gpio-keys {
 		compatible = "gpio-keys";
+		label = "gpio-keys";
 
 		key-volume-up {
 			label = "volume_up";
 			gpios = <&tlmm 106 GPIO_ACTIVE_LOW>;
 			linux,code = <KEY_VOLUMEUP>;
+			wakeup-source;
 			debounce-interval = <20>;
 		};
 
@@ -91,6 +93,7 @@
 			label = "volume_dn";
 			gpios = <&tlmm 107 GPIO_ACTIVE_LOW>;
 			linux,code = <KEY_VOLUMEDOWN>;
+			wakeup-source;
 			debounce-interval = <20>;
 		};
 
@@ -98,6 +101,7 @@
 			label = "camera_key";
 			gpios = <&tlmm 108 GPIO_ACTIVE_LOW>;
 			linux,code = <KEY_CAMERA>;
+			wakeup-source;
 			debounce-interval = <20>;
 		};
 	};
