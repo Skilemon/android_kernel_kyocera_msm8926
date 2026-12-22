@@ -48,6 +48,12 @@
 #define  PM8941_WLED_REG_SINK_MASK		0xe0
 #define  PM8941_WLED_REG_SINK_SHFT		0x05
 
+#define PM8941_WLED_REG_FDBK			0x48
+#define  PM8941_WLED_REG_FDBK_MASK		0x07
+
+#define PM8941_WLED_REG_CP			0x58
+#define  PM8941_WLED_REG_CP_MASK		0x02
+
 /* Per-'string' registers below */
 #define PM8941_WLED_REG_STR_OFFSET		0x10
 
@@ -73,6 +79,8 @@ struct pm8941_wled_config {
 	u32 switch_freq;
 	u32 num_strings;
 	u32 i_limit;
+	u32 op_fdbck;
+	u32 cp_select;
 	bool cs_out_en;
 	bool ext_gen;
 	bool cabc_en;
@@ -82,9 +90,103 @@ struct pm8941_wled {
 	const char *name;
 	struct regmap *regmap;
 	u16 addr;
+	bool pm8226;
 
 	struct pm8941_wled_config cfg;
 };
+
+static int pm8941_wled_sync(struct pm8941_wled *wled)
+{
+	int rc;
+
+	rc = regmap_update_bits(wled->regmap,
+			wled->addr + PM8941_WLED_REG_SYNC,
+			PM8941_WLED_REG_SYNC_MASK, PM8941_WLED_REG_SYNC_ALL);
+	if (rc)
+		return rc;
+
+	return regmap_update_bits(wled->regmap,
+			wled->addr + PM8941_WLED_REG_SYNC,
+			PM8941_WLED_REG_SYNC_MASK, PM8941_WLED_REG_SYNC_CLEAR);
+}
+
+static int pm8226_wled_update_status(struct backlight_device *bl)
+{
+	struct pm8941_wled *wled = bl_get_data(bl);
+	u16 val = bl->props.brightness;
+	unsigned int sink;
+	int rc;
+	int i;
+
+	if (bl->props.power != FB_BLANK_UNBLANK ||
+	    bl->props.fb_blank != FB_BLANK_UNBLANK ||
+	    bl->props.state & BL_CORE_FBBLANK)
+		val = 0;
+
+	if (val == 0) {
+		for (i = 0; i < wled->cfg.num_strings; ++i) {
+			rc = regmap_update_bits(wled->regmap,
+					wled->addr +
+					PM8941_WLED_REG_STR_SCALE_BASE +
+					PM8941_WLED_REG_STR_OFFSET * i,
+					PM8941_WLED_REG_STR_SCALE_MASK, 0);
+			if (rc)
+				return rc;
+		}
+
+		rc = pm8941_wled_sync(wled);
+		if (rc)
+			return rc;
+
+		rc = regmap_read(wled->regmap,
+				wled->addr + PM8941_WLED_REG_SINK, &sink);
+		if (rc)
+			return rc;
+
+		rc = regmap_write(wled->regmap,
+				wled->addr + PM8941_WLED_REG_MOD_EN, 0);
+		if (rc)
+			return rc;
+
+		for (i = 0; i < wled->cfg.num_strings; ++i) {
+			rc = regmap_update_bits(wled->regmap,
+					wled->addr +
+					PM8941_WLED_REG_STR_SCALE_BASE +
+					PM8941_WLED_REG_STR_OFFSET * i,
+					PM8941_WLED_REG_STR_SCALE_MASK,
+					wled->cfg.i_limit);
+			if (rc)
+				return rc;
+		}
+
+		rc = pm8941_wled_sync(wled);
+		if (rc)
+			return rc;
+
+		rc = regmap_write(wled->regmap,
+				wled->addr + PM8941_WLED_REG_SINK, sink);
+		if (rc)
+			return rc;
+	} else {
+		rc = regmap_write(wled->regmap,
+				wled->addr + PM8941_WLED_REG_MOD_EN,
+				PM8941_WLED_REG_MOD_EN_BIT);
+		if (rc)
+			return rc;
+	}
+
+	for (i = 0; i < wled->cfg.num_strings; ++i) {
+		u8 v[2] = { val & 0xff, (val >> 8) & 0xf };
+
+		rc = regmap_bulk_write(wled->regmap,
+				wled->addr + PM8941_WLED_REG_VAL_BASE + 2 * i,
+				v, 2);
+		if (rc)
+			return rc;
+	}
+
+	return pm8941_wled_sync(wled);
+}
 
 static int pm8941_wled_update_status(struct backlight_device *bl)
 {
@@ -93,6 +195,9 @@ static int pm8941_wled_update_status(struct backlight_device *bl)
 	u8 ctrl = 0;
 	int rc;
 	int i;
+
+	if (wled->pm8226)
+		return pm8226_wled_update_status(bl);
 
 	if (bl->props.power != FB_BLANK_UNBLANK ||
 	    bl->props.fb_blank != FB_BLANK_UNBLANK ||
@@ -199,6 +304,22 @@ static int pm8941_wled_setup(struct pm8941_wled *wled)
 			return rc;
 	}
 
+	if (wled->pm8226) {
+		rc = regmap_update_bits(wled->regmap,
+				wled->addr + PM8941_WLED_REG_FDBK,
+				PM8941_WLED_REG_FDBK_MASK,
+				wled->cfg.op_fdbck);
+		if (rc)
+			return rc;
+
+		rc = regmap_update_bits(wled->regmap,
+				wled->addr + PM8941_WLED_REG_CP,
+				PM8941_WLED_REG_CP_MASK,
+				wled->cfg.cp_select);
+		if (rc)
+			return rc;
+	}
+
 	return 0;
 }
 
@@ -208,6 +329,8 @@ static const struct pm8941_wled_config pm8941_wled_config_defaults = {
 	.ovp = 2,
 	.switch_freq = 5,
 	.num_strings = 0,
+	.op_fdbck = 1,
+	.cp_select = 0,
 	.cs_out_en = false,
 	.ext_gen = false,
 	.cabc_en = false,
@@ -261,6 +384,14 @@ static const struct pm8941_wled_var_cfg pm8941_wled_i_limit_cfg = {
 	.size = 26,
 };
 
+static const struct pm8941_wled_var_cfg pm8941_wled_op_fdbck_cfg = {
+	.size = 4,
+};
+
+static const struct pm8941_wled_var_cfg pm8941_wled_cp_select_cfg = {
+	.size = 4,
+};
+
 static u32 pm8941_wled_values(const struct pm8941_wled_var_cfg *cfg, u32 idx)
 {
 	if (idx >= cfg->size)
@@ -310,6 +441,16 @@ static int pm8941_wled_configure(struct pm8941_wled *wled, struct device *dev)
 			"qcom,num-strings",
 			&cfg->num_strings,
 			.cfg = &pm8941_wled_num_strings_cfg,
+		},
+		{
+			"qcom,op-fdbck",
+			&cfg->op_fdbck,
+			.cfg = &pm8941_wled_op_fdbck_cfg,
+		},
+		{
+			"qcom,cp-select",
+			&cfg->cp_select,
+			.cfg = &pm8941_wled_cp_select_cfg,
 		},
 	};
 	const struct {
@@ -390,6 +531,8 @@ static int pm8941_wled_probe(struct platform_device *pdev)
 		return -ENOMEM;
 
 	wled->regmap = regmap;
+	wled->pm8226 = of_device_is_compatible(pdev->dev.of_node,
+					       "qcom,pm8226-wled");
 
 	rc = pm8941_wled_configure(wled, &pdev->dev);
 	if (rc)
@@ -414,6 +557,7 @@ static int pm8941_wled_probe(struct platform_device *pdev)
 
 static const struct of_device_id pm8941_wled_match_table[] = {
 	{ .compatible = "qcom,pm8941-wled" },
+	{ .compatible = "qcom,pm8226-wled" },
 	{}
 };
 MODULE_DEVICE_TABLE(of, pm8941_wled_match_table);

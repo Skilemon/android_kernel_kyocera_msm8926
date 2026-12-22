@@ -9,6 +9,7 @@
  * (qcom,mdss-dsi-on-command_lab and the porch values).
  */
 
+#include <linux/backlight.h>
 #include <linux/delay.h>
 #include <linux/gpio/consumer.h>
 #include <linux/module.h>
@@ -79,6 +80,7 @@ struct nt35590 {
 	struct drm_panel panel;
 	struct mipi_dsi_device *dsi;
 	struct gpio_desc *reset;
+	struct backlight_device *backlight;
 };
 
 static inline struct nt35590 *panel_to_nt35590(struct drm_panel *panel)
@@ -125,12 +127,16 @@ static int nt35590_prepare(struct drm_panel *panel)
 
 static int nt35590_enable(struct drm_panel *panel)
 {
-	return 0;
+	struct nt35590 *ctx = panel_to_nt35590(panel);
+
+	return backlight_enable(ctx->backlight);
 }
 
 static int nt35590_disable(struct drm_panel *panel)
 {
-	return 0;
+	struct nt35590 *ctx = panel_to_nt35590(panel);
+
+	return backlight_disable(ctx->backlight);
 }
 
 static int nt35590_unprepare(struct drm_panel *panel)
@@ -183,6 +189,12 @@ static int nt35590_probe(struct mipi_dsi_device *dsi)
 			PTR_ERR(ctx->reset));
 		return PTR_ERR(ctx->reset);
 	}
+
+	ctx->backlight = devm_of_find_backlight(dev);
+	if (IS_ERR(ctx->backlight))
+		return PTR_ERR(ctx->backlight);
+	if (ctx->backlight)
+		backlight_disable(ctx->backlight);
 
 	ctx->dsi = dsi;
 	dsi->lanes = 4;

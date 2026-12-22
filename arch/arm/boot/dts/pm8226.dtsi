@@ -188,5 +188,13 @@
 			reg = <0xc000>;
 			status = "disabled";
 		};
+
+		pm8226_wled: wled@d800 {
+			compatible = "qcom,pm8226-wled";
+			reg = <0xd800>;
+			label = "backlight";
+
+			status = "disabled";
+		};
 	};
 };

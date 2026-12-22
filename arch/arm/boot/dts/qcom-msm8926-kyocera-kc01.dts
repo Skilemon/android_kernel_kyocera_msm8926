@@ -410,6 +410,7 @@
 		compatible = "novatek,nt35590";
 		reg = <0>;
 
+		backlight = <&pm8226_wled>;
 		reset-gpios = <&tlmm 25 GPIO_ACTIVE_HIGH>;
 
 		port {
@@ -427,6 +428,24 @@
 
 &mdss_dsi0_phy {
 	vddio-supply = <&pm8226_l8>;
+
+	status = "okay";
+};
+
+/*
+ * Stock dtb qcom,wled_0 parameters: one string, 25 mA per string,
+ * 805 mA boost limit, 800 kHz switching, 35 V OVP, current sink output
+ * enabled and LED1 as the boost feedback source.
+ */
+&pm8226_wled {
+	qcom,cs-out;
+	qcom,op-fdbck = <1>;
+	qcom,current-limit = <25>;
+	qcom,current-boost-limit = <805>;
+	qcom,switching-freq = <800>;
+	qcom,ovp = <35>;
+	qcom,num-strings = <1>;
+	default-brightness = <2048>;
 
 	status = "okay";
 };
