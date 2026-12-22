@@ -378,3 +378,32 @@
 	v1p8-supply = <&pm8226_l10>;
 	v3p3-supply = <&pm8226_l20>;
 };
+
+/*
+ * Display: MDP5 v1.1 + one DSI 6G controller on the 28nm PHY.
+ *
+ * The supplies come from the stock dtb: the DSI controller takes 2.8 V on
+ * vdd (8226_l15), 1.8 V on vddio (8226_l8) and 1.2 V on vdda (8226_l4);
+ * the PHY only needs the 1.8 V vddio rail.
+ */
+&mdss {
+	status = "okay";
+};
+
+&mdss_mdp {
+	status = "okay";
+};
+
+&mdss_dsi0 {
+	vdd-supply = <&pm8226_l15>;
+	vddio-supply = <&pm8226_l8>;
+	vdda-supply = <&pm8226_l4>;
+
+	status = "okay";
+};
+
+&mdss_dsi0_phy {
+	vddio-supply = <&pm8226_l8>;
+
+	status = "okay";
+};

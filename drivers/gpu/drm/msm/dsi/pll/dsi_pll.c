@@ -158,6 +158,7 @@ struct msm_dsi_pll *msm_dsi_pll_init(struct platform_device *pdev,
 	switch (type) {
 	case MSM_DSI_PHY_28NM_HPM:
 	case MSM_DSI_PHY_28NM_LP:
+	case MSM_DSI_PHY_28NM_8226:
 		pll = msm_dsi_pll_28nm_init(pdev, type, id);
 		break;
 	case MSM_DSI_PHY_28NM_8960:
