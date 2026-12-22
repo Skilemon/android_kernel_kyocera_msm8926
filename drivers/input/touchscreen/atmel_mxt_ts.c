@@ -30,6 +30,7 @@
 #include <linux/slab.h>
 #include <linux/gpio/consumer.h>
 #include <linux/property.h>
+#include <linux/regulator/consumer.h>
 #include <asm/unaligned.h>
 #include <media/v4l2-device.h>
 #include <media/v4l2-ioctl.h>
@@ -324,6 +325,8 @@ struct mxt_data {
 	struct t7_config t7_cfg;
 	struct mxt_dbg dbg;
 	struct gpio_desc *reset_gpio;
+	struct regulator *vdd;
+	struct regulator *vddio;
 
 	/* Cached parameters from object table */
 	u16 T5_address;
@@ -3090,6 +3093,42 @@ static int mxt_probe(struct i2c_client *client, const struct i2c_device_id *id)
 	error = mxt_parse_device_properties(data);
 	if (error)
 		return error;
+
+	data->vdd = devm_regulator_get_optional(&client->dev, "vdd");
+	if (IS_ERR(data->vdd)) {
+		error = PTR_ERR(data->vdd);
+		if (error == -ENODEV)
+			data->vdd = NULL;
+		else
+			return error;
+	}
+
+	data->vddio = devm_regulator_get_optional(&client->dev, "vddio");
+	if (IS_ERR(data->vddio)) {
+		error = PTR_ERR(data->vddio);
+		if (error == -ENODEV)
+			data->vddio = NULL;
+		else
+			return error;
+	}
+
+	if (data->vdd) {
+		error = regulator_enable(data->vdd);
+		if (error)
+			return error;
+	}
+
+	if (data->vddio) {
+		error = regulator_enable(data->vddio);
+		if (error) {
+			if (data->vdd)
+				regulator_disable(data->vdd);
+			return error;
+		}
+	}
+
+	if (data->vdd || data->vddio)
+		msleep(10);
 
 	data->reset_gpio = devm_gpiod_get_optional(&client->dev,
 						   "reset", GPIOD_OUT_LOW);

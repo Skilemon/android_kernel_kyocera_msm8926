@@ -158,11 +158,15 @@
 	clock-frequency = <400000>;
 	status = "okay";
 
-	/* 3.4: atmel_mxt_kc @ 0x4a, interrupt GPIO 17, supplies L23 / L6 */
+	/*
+	 * 3.4: atmel_mxt_kc (mXT224S) @ 0x4a, interrupt GPIO 17 (level low),
+	 * reset GPIO 16, supplies L23 (3.05V) / L6 (1.8V).
+	 */
 	touchscreen@4a {
 		compatible = "atmel,maxtouch";
 		reg = <0x4a>;
-		interrupts-extended = <&tlmm 17 IRQ_TYPE_EDGE_FALLING>;
+		interrupts-extended = <&tlmm 17 IRQ_TYPE_LEVEL_LOW>;
+		reset-gpios = <&tlmm 16 GPIO_ACTIVE_HIGH>;
 		vdd-supply = <&pm8226_l23>;
 		vddio-supply = <&pm8226_l6>;
 	};
@@ -232,6 +236,8 @@
 		pm8226_l6: l6 {
 			regulator-min-microvolt = <1800000>;
 			regulator-max-microvolt = <1800000>;
+			regulator-boot-on;
+			regulator-always-on;
 			regulator-allow-set-load;
 		};
 
@@ -307,8 +313,10 @@
 		};
 
 		pm8226_l23: l23 {
-			regulator-min-microvolt = <1800000>;
-			regulator-max-microvolt = <2950000>;
+			regulator-min-microvolt = <3050000>;
+			regulator-max-microvolt = <3050000>;
+			regulator-boot-on;
+			regulator-always-on;
 		};
 
 		pm8226_l24: l24 {
