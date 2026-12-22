@@ -129,31 +129,37 @@
 
 	/* 3.4: BMA250 @ 0x18, interrupt GPIO 63, supplies L19 / L6 */
 	accelerometer@18 {
-		compatible = "bosch,bma250e";
+		compatible = "accelerometer";
 		reg = <0x18>;
 		interrupts-extended = <&tlmm 63 IRQ_TYPE_EDGE_FALLING>;
-		vdd-supply = <&pm8226_l19>;
+		accel-vdd-supply = <&pm8226_l19>;
+		accel-vdd-min-voltage = <2800000>;
+		accel-vdd-max-voltage = <2800000>;
+		accel-vdd-load-current = <10000>;
 		vddio-supply = <&pm8226_l6>;
 	};
 
 	/* 3.4: geomagnetic yas53x @ 0x2e, interrupt GPIO 66 */
 	magnetometer@2e {
-		compatible = "yamaha,yas530";
+		compatible = "geomagnetic";
 		reg = <0x2e>;
 		interrupts-extended = <&tlmm 66 IRQ_TYPE_EDGE_FALLING>;
-		vdd-supply = <&pm8226_l19>;
+		geomagnetic-vdd-supply = <&pm8226_l19>;
+		geomagnetic-vdd-min-voltage = <2800000>;
+		geomagnetic-vdd-max-voltage = <2800000>;
+		geomagnetic-vdd-load-current = <10000>;
 		vddio-supply = <&pm8226_l6>;
 	};
 
-	/*
-	 * 3.4: SFH7776 (light + proximity) @ 0x39, interrupt GPIO 65.
-	 * The compatible is a placeholder until the M1 driver choice is made.
-	 */
+	/* 3.4: SFH7776 (light + proximity) @ 0x39, interrupt GPIO 65 */
 	light-sensor@39 {
-		compatible = "kyocera,sfh7776";
+		compatible = "SFH7776";
 		reg = <0x39>;
 		interrupts-extended = <&tlmm 65 IRQ_TYPE_EDGE_FALLING>;
-		vdd-supply = <&pm8226_l19>;
+		light-prox-vdd-supply = <&pm8226_l19>;
+		light-prox-vdd-min-voltage = <2800000>;
+		light-prox-vdd-max-voltage = <2800000>;
+		light-prox-vdd-load-current = <10000>;
 		vddio-supply = <&pm8226_l6>;
 	};
 };
@@ -296,8 +302,8 @@
 		};
 
 		pm8226_l19: l19 {
-			regulator-min-microvolt = <2850000>;
-			regulator-max-microvolt = <2850000>;
+			regulator-min-microvolt = <2800000>;
+			regulator-max-microvolt = <2800000>;
 		};
 
 		pm8226_l20: l20 {

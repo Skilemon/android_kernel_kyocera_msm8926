@@ -1,0 +1,31 @@
+#
+# KYOCERA MSM8926 (kc01) sensor drivers, ported from the stock 3.4 tree.
+#
+
+config INPUT_YAS_ACCELEROMETER
+	tristate "YAS Acceleration Sensor"
+	depends on I2C
+	help
+	  Yamaha accelerometer driver (BMA250 on kc01).
+
+config INPUT_YAS_ACCELEROMETER_POSITION
+	int "YAS Acceleration Sensor Mounting Position on Board"
+	depends on INPUT_YAS_ACCELEROMETER
+	default "5"
+
+config INPUT_YAS_MAGNETOMETER
+	tristate "YAS Geomagnetic Sensor"
+	depends on I2C
+	help
+	  Yamaha geomagnetic sensor driver (YAS532 on kc01).
+
+config INPUT_YAS_MAGNETOMETER_POSITION
+	int "YAS Geomagnetic Sensor Mounting Position on Board"
+	depends on INPUT_YAS_MAGNETOMETER
+	default "7"
+
+config INPUT_SENSOR_PROXIMITY
+	tristate "SFH7776 Proximity/Light Sensor Driver"
+	depends on I2C
+	help
+	  OSRAM SFH7776 proximity and ambient light sensor driver.
