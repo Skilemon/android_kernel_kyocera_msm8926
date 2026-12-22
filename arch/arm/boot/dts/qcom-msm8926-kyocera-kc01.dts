@@ -400,6 +400,29 @@
 	vdda-supply = <&pm8226_l4>;
 
 	status = "okay";
+
+	/*
+	 * Stock dtb preferred primary panel: nt35590, 540x960 video mode,
+	 * four lanes.  Reset is GPIO 25 (active high, sequence in the
+	 * stock node is <1 20 0 1 1 20>).
+	 */
+	panel@0 {
+		compatible = "novatek,nt35590";
+		reg = <0>;
+
+		reset-gpios = <&tlmm 25 GPIO_ACTIVE_HIGH>;
+
+		port {
+			panel_in: endpoint {
+				remote-endpoint = <&mdss_dsi0_out>;
+			};
+		};
+	};
+};
+
+&mdss_dsi0_out {
+	data-lanes = <0 1 2 3>;
+	remote-endpoint = <&panel_in>;
 };
 
 &mdss_dsi0_phy {
